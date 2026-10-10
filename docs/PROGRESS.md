@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-10-10 - T1.1 football-data.co.uk ingestion
+- Done: switched the data source from StatsBomb to football-data.co.uk (ADR 0002,
+  ROADMAP rewritten for big 5, 2021/22-2025/26). `ingestion/football_data.py` downloads
+  25 CSVs (5 leagues x 5 seasons) to `data/raw/football_data/<season>/<league>.csv`:
+  skip if present, retry with exponential backoff (1/2/4 s) on errors/429/5xx, no retry
+  on other 4xx, rejects non-CSV bodies, atomic write via `.tmp` + rename, 1 s delay.
+  Poe task `ingest`. Repo pushed to GitHub.
+- Verified: `uv run poe ingest` -> "downloaded 25, skipped 0" (8,908 matches; 380 per
+  season, 306 for Bundesliga and for Ligue 1 from 2023/24); second run -> "downloaded 0,
+  skipped 25"; `uv run poe check` green (10 tests).
+- Next: T1.2 dbt project on DuckDB.
+- Issues / open questions: raw CSVs start with a UTF-8 BOM; handle it when reading them
+  in dbt (T1.2/T1.3). `ingestion/statsbomb.py` is the user's untracked exploration script,
+  kept out of commits on purpose.
+
 ## 2026-10-10 - Project scaffold
 - Done: repo initialised; CLAUDE.md, ROADMAP, ADR 0001; layer folders; uv + poethepoet
   tasks; ruff hook after every edit; `/next-task` and `/wrap-up` skills; CI (lint +
