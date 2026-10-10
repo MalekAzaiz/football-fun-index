@@ -100,6 +100,8 @@ chosen in T6.1.
 
 ## Backlog (ideas, not planned)
 - Minute-level events (goal minutes, xG per shot) for past matches, to add late goals and
-  momentum to the label. Only from a source whose terms allow it.
+  momentum to the label. Only from a source whose terms allow it. Candidate: FotMob
+  (shots with minute and xG, momentum), **only if written permission is obtained**; a
+  permission request was drafted on 2026-10-10. Store any permission in `docs/`.
 - Add the current season (2026/27) to the history as it completes.
 - External validation of the label (post-match discussion volume, ratings).

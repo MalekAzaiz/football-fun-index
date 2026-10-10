@@ -21,6 +21,9 @@ Alternatives checked:
 - **API-Football free tier**: minute-level events, but about 100 requests per day, too
   slow to backfill thousands of matches.
 - **FBref**: terms forbid scraping.
+- **FotMob**: very rich minute-level data (shots with xG, momentum), but its terms of use
+  forbid using its data without express written consent and forbid bulk retrieval. Only
+  usable with written permission (request drafted; see Backlog).
 
 ## Decision
 - **football-data.co.uk** is the only historical source: big 5 leagues, seasons 2021/22
