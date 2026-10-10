@@ -64,9 +64,11 @@ list it here.
 - Secrets only in `.env` (gitignored); `.env.example` lists the variable names.
 
 ## Data sources and legal
-- StatsBomb Open Data (github.com/statsbomb/open-data): free; attribute StatsBomb in the
-  README and dashboard as their user agreement requires.
-- football-data.co.uk (results, odds), API-Football free tier (fixtures, live).
+- Scope: European big 5 leagues, seasons 2021/22 to 2025/26 (ADR 0002).
+- football-data.co.uk: the historical source (results, match stats, pre-match odds), one
+  CSV per league and season; credit it in the README and dashboard.
+- API-Football free tier (about 100 requests/day): upcoming fixtures and live events only.
+- StatsBomb Open Data was dropped: only 2015/16 is complete for the big 5 (ADR 0002).
 - Do not scrape sites whose terms forbid it. Be polite: cache, retry with backoff, small
   delays.
 
