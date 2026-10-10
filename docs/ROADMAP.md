@@ -15,7 +15,7 @@ seasons 2021/22 to 2025/26. Data source: football-data.co.uk (see ADR 0002).
 ## Phase 1 - Historical data, local (DuckDB)
 Goal: five seasons of big-5 match results, stats and odds queryable in SQL.
 
-- [ ] **T1.1 football-data.co.uk ingestion.** `ingestion/football_data.py` downloads one
+- [x] **T1.1 football-data.co.uk ingestion.** `ingestion/football_data.py` downloads one
   CSV per league and season (5 leagues x 5 seasons = 25 files) into
   `data/raw/football_data/<season>/<league>.csv`. Idempotent (skips files already
   present), retries with backoff, small delay between calls. Poe task `ingest`.

@@ -51,6 +51,7 @@ ROADMAP task does, not before.
 - `uv run poe check` - lint + format check + tests (must pass before wrap-up)
 - `uv run poe format` - auto-format
 - `uv run poe test` - pytest only
+- `uv run poe ingest` - download football-data.co.uk CSVs to `data/raw/` (idempotent)
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.
 

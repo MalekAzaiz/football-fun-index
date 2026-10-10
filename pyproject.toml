@@ -35,3 +35,4 @@ format-check = "ruff format --check ."
 format = "ruff format ."
 test = "pytest -q"
 check = ["lint", "format-check", "test"]
+ingest = "python -m ingestion.football_data"
