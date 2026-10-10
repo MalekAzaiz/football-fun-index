@@ -1,0 +1,37 @@
+[project]
+name = "football-fun-index"
+version = "0.1.0"
+description = "Predict and measure how entertaining a football match is."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "requests>=2.32",
+]
+
+[dependency-groups]
+dev = [
+    "poethepoet>=0.29",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.poe.tasks]
+lint = "ruff check ."
+format-check = "ruff format --check ."
+format = "ruff format ."
+test = "pytest -q"
+check = ["lint", "format-check", "test"]

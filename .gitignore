@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Data and artifacts (reproducible from the pipeline)
+data/
+*.duckdb
+*.duckdb.wal
+mlruns/
+mlartifacts/
+
+# dbt
+transform/target/
+transform/logs/
+transform/dbt_packages/
+
+# Secrets and local settings
+.env
+.claude/settings.local.json
