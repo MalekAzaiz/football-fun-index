@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-10-24 - T1.1c Current season
+- Done: 2026/27 added to `SEASONS` and `OPEN_SEASONS`: it is re-downloaded every run and
+  a new snapshot is saved only when the file changed. Scope updated in ADR 0002 (dated
+  note), CLAUDE.md and ROADMAP; the Backlog item is removed. New test: every open season
+  is in `SEASONS`.
+- Verified: `uv run poe ingest` -> "saved 5, unchanged 0, skipped 25" (2026/27 so far:
+  E0 70, SP1 89, D1 54, I1 70, F1 63 matches); second run -> "saved 0, unchanged 5,
+  skipped 25"; `uv run poe check` green (17 tests).
+- Next: T1.2 dbt project on DuckDB.
+- Issues / open questions: how a partial current season fits the T3.4 time split is
+  still open. T1.3 must keep only the latest snapshot per league and season. Remove
+  `"2627"` from `OPEN_SEASONS` when the season ends (May 2027).
+
 ## 2026-10-24 - T1.1b Dated raw snapshots
 - Done: raw files are now immutable dated snapshots,
   `data/raw/football_data/<season>/<league>/<YYYY-MM-DDTHHMMSSZ>.csv` (UTC), saved only

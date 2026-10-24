@@ -27,7 +27,7 @@ Goal: five complete seasons plus the current one of big-5 match results, stats a
   exists; seasons in `OPEN_SEASONS` are re-downloaded and compared. ADR 0003.
   *Done when:* `uv run poe ingest` saves 25 snapshots; a second run saves nothing; unit
   tests (network mocked) cover changed content, identical content and closed seasons.
-- [ ] **T1.1c Current season.** Add 2026/27 to `SEASONS` and `OPEN_SEASONS`, so recent
+- [x] **T1.1c Current season.** Add 2026/27 to `SEASONS` and `OPEN_SEASONS`, so recent
   matches are in the history (needed for form features before T4.1). Scope updated in
   ADR 0002 and CLAUDE.md.
   *Done when:* `uv run poe ingest` saves 5 snapshots for 2026/27; a second run saves

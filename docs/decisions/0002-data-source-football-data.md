@@ -41,3 +41,9 @@ Alternatives checked:
   Backlog, from a source whose terms allow it.
 - The live fun-o-meter (Phase 6) needs a separate minute-level source, chosen in T6.1.
 - Volume is small (25 CSVs): DuckDB stays more than enough (ADR 0001).
+
+## Update 2026-10-24: current season added (T1.1c)
+The scope now runs to **2026/27**, the season being played. Predictions for upcoming
+matches need team form from recent matches, so the history must include them. The
+season is in `OPEN_SEASONS`: it is re-downloaded on every run and a new snapshot is saved
+only when the file changed (ADR 0003). Volume: 30 CSVs.

@@ -31,10 +31,10 @@ LEAGUES = {
     "F1": "Ligue 1",
 }
 # Season codes as used in the source URLs: "2122" is 2021/22.
-SEASONS = ["2122", "2223", "2324", "2425", "2526"]
+SEASONS = ["2122", "2223", "2324", "2425", "2526", "2627"]
 # Seasons still being played: their file changes, so they are re-downloaded every run.
-# All seasons in scope are finished; add "2627" when the current season enters scope.
-OPEN_SEASONS: frozenset[str] = frozenset()
+# Remove a season from here once it is finished.
+OPEN_SEASONS: frozenset[str] = frozenset({"2627"})
 
 MAX_ATTEMPTS = 4
 BACKOFF_SECONDS = 1.0  # waits 1 s, 2 s, 4 s between attempts
