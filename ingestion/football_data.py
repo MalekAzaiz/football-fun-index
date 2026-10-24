@@ -1,14 +1,18 @@
 """Download match results, stats and odds from football-data.co.uk.
 
-One CSV per league and season is saved unchanged to
-`data/raw/football_data/<season>/<league>.csv`. The run is idempotent: files already on
-disk are skipped, so a second run downloads nothing. All seasons in scope are finished,
-so a file on disk never goes stale.
+Each download is saved unchanged as a dated snapshot,
+`data/raw/football_data/<season>/<league>/<YYYY-MM-DDTHHMMSSZ>.csv` (UTC), and only if
+its content differs from the latest snapshot. Raw files are never overwritten (ADR 0003).
+
+Closed seasons are skipped without any request once a snapshot exists. Seasons in
+OPEN_SEASONS are downloaded on every run and compared. Choosing the latest snapshot is
+dbt's job, not ingestion's.
 """
 
 import logging
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import requests
@@ -28,6 +32,9 @@ LEAGUES = {
 }
 # Season codes as used in the source URLs: "2122" is 2021/22.
 SEASONS = ["2122", "2223", "2324", "2425", "2526"]
+# Seasons still being played: their file changes, so they are re-downloaded every run.
+# All seasons in scope are finished; add "2627" when the current season enters scope.
+OPEN_SEASONS: frozenset[str] = frozenset()
 
 MAX_ATTEMPTS = 4
 BACKOFF_SECONDS = 1.0  # waits 1 s, 2 s, 4 s between attempts
@@ -38,9 +45,14 @@ RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
 @dataclass(frozen=True)
 class IngestResult:
-    """How many files a run downloaded and how many it skipped."""
+    """What a run did per league season.
 
-    downloaded: int
+    saved: new snapshot written; unchanged: downloaded but identical to the latest
+    snapshot; skipped: closed season already on disk, no request made.
+    """
+
+    saved: int
+    unchanged: int
     skipped: int
 
 
@@ -82,26 +94,48 @@ def is_match_csv(content: bytes) -> bool:
     return content.removeprefix(b"\xef\xbb\xbf").startswith(b"Div,")
 
 
-def download_file(session: requests.Session, url: str, dest: Path) -> bool:
-    """Download `url` to `dest` unless it already exists.
+def snapshot_name(now: datetime) -> str:
+    """Return the file name of a snapshot taken at `now`, e.g. `2026-10-24T153000Z.csv`.
+
+    UTC avoids daylight-saving ambiguity; no colons keeps it valid on Windows; the format
+    sorts as plain text, so the newest snapshot is the last name.
+    """
+    return now.astimezone(UTC).strftime("%Y-%m-%dT%H%M%SZ") + ".csv"
+
+
+def latest_snapshot(folder: Path) -> Path | None:
+    """Return the newest snapshot in `folder`, or None if there is none.
+
+    Leftover `.csv.tmp` files from an interrupted run do not match and are ignored.
+    """
+    snapshots = sorted(folder.glob("*.csv"))
+    return snapshots[-1] if snapshots else None
+
+
+def save_snapshot(session: requests.Session, url: str, folder: Path, now: datetime) -> bool:
+    """Download `url` and save it in `folder` as a new snapshot if its content changed.
 
     The body is written to a temporary file and then renamed, so an interrupted run
-    never leaves a partial file that a later run would wrongly skip.
-    Returns True if a download happened, False if the file was skipped.
+    never leaves a partial snapshot. Returns True if a snapshot was saved, False if the
+    download was identical to the latest snapshot.
     """
-    if dest.exists():
-        logger.debug("skip %s (already present)", dest)
-        return False
-
     content = fetch_with_retry(session, url)
     if not is_match_csv(content):
         raise ValueError(f"{url} did not return a match CSV")
 
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    latest = latest_snapshot(folder)
+    if latest is not None and latest.read_bytes() == content:
+        logger.debug("unchanged %s (same as %s)", url, latest.name)
+        return False
+
+    dest = folder / snapshot_name(now)
+    if dest.exists():  # raw files are never overwritten
+        raise FileExistsError(f"{dest} already exists with different content")
+    folder.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".tmp")
     tmp.write_bytes(content)
     tmp.replace(dest)
-    logger.info("downloaded %s (%d bytes)", dest, len(content))
+    logger.info("saved %s (%d bytes)", dest, len(content))
     return True
 
 
@@ -110,21 +144,33 @@ def ingest(
     seasons: list[str] = SEASONS,
     leagues: list[str] | None = None,
     session: requests.Session | None = None,
+    open_seasons: frozenset[str] = OPEN_SEASONS,
+    now: datetime | None = None,
 ) -> IngestResult:
-    """Download every league season CSV that is not on disk yet."""
+    """Save a new snapshot of every league season that is missing or has changed.
+
+    All snapshots of one run share the same timestamp (`now`, default: the current time).
+    """
     leagues = leagues if leagues is not None else list(LEAGUES)
     session = session or requests.Session()
-    downloaded = skipped = 0
+    now = now or datetime.now(UTC)
+    saved = unchanged = skipped = 0
     for season in seasons:
         for league in leagues:
-            dest = raw_dir / season / f"{league}.csv"
-            if download_file(session, csv_url(season, league), dest):
-                downloaded += 1
-                time.sleep(DELAY_BETWEEN_CALLS_SECONDS)  # be polite to the server
-            else:
+            folder = raw_dir / season / league
+            if season not in open_seasons and latest_snapshot(folder) is not None:
+                logger.debug("skip %s (closed season, snapshot present)", folder)
                 skipped += 1
-    logger.info("football-data.co.uk: downloaded %d, skipped %d", downloaded, skipped)
-    return IngestResult(downloaded=downloaded, skipped=skipped)
+                continue
+            if save_snapshot(session, csv_url(season, league), folder, now):
+                saved += 1
+            else:
+                unchanged += 1
+            time.sleep(DELAY_BETWEEN_CALLS_SECONDS)  # be polite to the server
+    logger.info(
+        "football-data.co.uk: saved %d, unchanged %d, skipped %d", saved, unchanged, skipped
+    )
+    return IngestResult(saved=saved, unchanged=unchanged, skipped=skipped)
 
 
 def main() -> None:

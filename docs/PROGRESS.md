@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-10-24 - T1.1b Dated raw snapshots
+- Done: raw files are now immutable dated snapshots,
+  `data/raw/football_data/<season>/<league>/<YYYY-MM-DDTHHMMSSZ>.csv` (UTC), saved only
+  when the bytes differ from the latest snapshot (ADR 0003). Closed seasons are skipped
+  without a request once a snapshot exists; seasons in `OPEN_SEASONS` (empty for now)
+  are re-downloaded and compared. All snapshots of a run share one timestamp. The 25
+  old-layout files were deleted and re-downloaded. ROADMAP: T1.1b added, fun-score ADR
+  renumbered to 0004, Backlog notes that the current season is needed before T4.1.
+- Verified: `uv run poe ingest` -> "saved 25, unchanged 0, skipped 0" (8,908 matches,
+  same as before); second run -> "saved 0, unchanged 0, skipped 25"; `uv run poe check`
+  green (16 tests).
+- Next: add the current season 2026/27 (`"2627"` in `SEASONS` and `OPEN_SEASONS`, update
+  the scope in ADR 0002 and CLAUDE.md) as a small task before T1.2, as discussed; then
+  T1.2 dbt project on DuckDB.
+- Issues / open questions: T1.3 must keep only the latest snapshot per league and season.
+  Raw CSVs still start with a UTF-8 BOM. How a partial current season fits the T3.4
+  time split is still open.
+
 ## 2026-10-10 - T1.1 football-data.co.uk ingestion
 - Done: switched the data source from StatsBomb to football-data.co.uk (ADR 0002,
   ROADMAP rewritten for big 5, 2021/22-2025/26). `ingestion/football_data.py` downloads
