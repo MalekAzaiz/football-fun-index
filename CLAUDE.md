@@ -38,7 +38,8 @@ Rules:
 - Features must use only information known **before kickoff** (no leakage). Every
   feature model has a test proving it.
 - Feature code shared by training and prediction lives in `ml/features.py` (one source).
-- Ingestion is idempotent: rerunning it downloads nothing new and never duplicates rows.
+- Ingestion is idempotent: rerunning it stores nothing new and never duplicates rows.
+  Raw files are dated snapshots, never overwritten (ADR 0003).
 
 ## Stack
 Python 3.13, uv (deps), poethepoet (tasks), DuckDB locally (BigQuery later via a dbt
@@ -51,7 +52,8 @@ ROADMAP task does, not before.
 - `uv run poe check` - lint + format check + tests (must pass before wrap-up)
 - `uv run poe format` - auto-format
 - `uv run poe test` - pytest only
-- `uv run poe ingest` - download football-data.co.uk CSVs to `data/raw/` (idempotent)
+- `uv run poe ingest` - save football-data.co.uk CSVs as dated snapshots in
+  `data/raw/football_data/<season>/<league>/` (idempotent)
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.
 
