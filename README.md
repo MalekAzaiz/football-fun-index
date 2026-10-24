@@ -32,7 +32,9 @@ infrastructure with Terraform, CI/CD with GitHub Actions. Design choices are rec
 ## Quickstart
 ```bash
 uv sync
-uv run poe check   # lint + tests
+uv run poe check       # lint + tests
+uv run poe ingest      # download the raw CSV snapshots
+uv run poe transform   # dbt build: models and tests in DuckDB
 ```
 
 ## How this project is built

@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-10-24 - T1.2 dbt project on DuckDB
+- Done: (built hands-on by the user, step by step) `dbt-duckdb` added (dbt Core 1.12.6,
+  adapter 1.11.0). dbt project in `transform/` with an in-repo `profiles.yml` (target
+  `dev` -> `data/warehouse.duckdb`), models as views by default. Source
+  `football_data.matches` reads every CSV snapshot in place via DuckDB `read_csv`
+  (`union_by_name`, `all_varchar`, `filename`), with `not_null` tests on date and teams.
+  Poe tasks `transform` (dbt build) and `dbt-debug`, both run from `transform/`. ADR 0005,
+  `transform/README.md`, CLAUDE.md and README commands updated; `transform/.user.yml`
+  gitignored.
+- Verified: `uv run poe dbt-debug` -> "All checks passed!"; `dbt show --inline` count on
+  the source -> 9,254 rows from 30 files (8,908 + 346 for 2026/27); `uv run poe transform`
+  -> PASS=3; `uv run poe check` green (17 tests).
+- Next: T1.3 staging model `stg_football_data__matches`.
+- Issues / open questions: the UTF-8 BOM is solved (DuckDB strips it; `Div` reads
+  cleanly). For T1.3: dates are `dd/mm/yyyy` text (check every season for 2-digit
+  years), season/league/snapshot must be parsed from `filename`, keep only the latest
+  snapshot. The dbt CLI announces a "dbt v2"; we stay on v1 (ADR 0005), could be
+  evaluated later. dbt warns about an unused `models` config until the first model exists.
+
 ## 2026-10-24 - T1.1c Current season
 - Done: 2026/27 added to `SEASONS` and `OPEN_SEASONS`: it is re-downloaded every run and
   a new snapshot is saved only when the file changed. Scope updated in ADR 0002 (dated

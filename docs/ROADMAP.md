@@ -32,7 +32,7 @@ Goal: five complete seasons plus the current one of big-5 match results, stats a
   ADR 0002 and CLAUDE.md.
   *Done when:* `uv run poe ingest` saves 5 snapshots for 2026/27; a second run saves
   nothing and reports them unchanged; `uv run poe check` is green.
-- [ ] **T1.2 dbt project on DuckDB.** Add `dbt-duckdb`, create the dbt project in
+- [x] **T1.2 dbt project on DuckDB.** Add `dbt-duckdb`, create the dbt project in
   `transform/` with a profile writing `data/warehouse.duckdb`, declare the raw CSV files
   as sources. Poe task `transform`. ADR for the profile/target setup.
   *Done when:* `dbt debug` passes and a source can be queried.

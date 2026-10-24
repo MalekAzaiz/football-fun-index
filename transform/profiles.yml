@@ -1,0 +1,7 @@
+football_fun_index:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../data/warehouse.duckdb
+      threads: 1

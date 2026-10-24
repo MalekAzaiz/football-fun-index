@@ -1,0 +1,20 @@
+sources:
+  - name: football_data
+    description: Raw match CSVs from football-data.co.uk, one dated snapshot per league and season (ADR 0003).
+    tables:
+      - name: matches
+        description: >
+          Every row of every snapshot, all columns as text. A match appears once per
+          snapshot of its league season; staging keeps only the latest snapshot.
+        config:
+          external_location: >
+            read_csv('../data/raw/football_data/*/*/*.csv',
+                     header = true, union_by_name = true,
+                     all_varchar = true, filename = true)
+        columns:
+          - name: HomeTeam
+            data_tests: [not_null]
+          - name: AwayTeam
+            data_tests: [not_null]
+          - name: Date
+            data_tests: [not_null]

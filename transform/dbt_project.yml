@@ -1,0 +1,12 @@
+name: football_fun_index
+version: "1.0.0"
+config-version: 2
+
+profile: football_fun_index
+
+model-paths: ["models"]
+
+models:
+  football_fun_index:
+    +materialized: view
+    

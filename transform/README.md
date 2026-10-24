@@ -1,3 +1,28 @@
 # transform/
 
-The dbt project (layers 2-4: staging, label, features) is created in ROADMAP task T1.2.
+The dbt project: it turns the raw CSV snapshots into clean, tested tables in DuckDB
+(layers 2-4: staging, label, features).
+
+## Run it
+From anywhere in the repo:
+
+```
+uv run poe dbt-debug   # check the project, the profile and the DuckDB connection
+uv run poe transform   # dbt build: build every model and run every test
+```
+
+Both tasks run dbt from inside `transform/`, so the relative paths below resolve from
+here. To run other dbt commands, `cd transform` first, e.g.
+`uv run dbt show --inline "select count(*) from {{ source('football_data', 'matches') }}"`.
+
+## How it is set up (ADR 0005)
+- `dbt_project.yml` - what to build. Models are views by default.
+- `profiles.yml` - where to build it: target `dev` writes to `../data/warehouse.duckdb`.
+  The profile is in the repo because it holds no secrets; a fresh clone works as is.
+- `models/staging/sources.yml` - the raw input. The source `football_data.matches` is a
+  DuckDB `read_csv` over every snapshot in `../data/raw/football_data/*/*/*.csv`: nothing
+  is copied, the raw files stay the single source of truth. All columns are text and a
+  `filename` column holds the season, league and snapshot; staging types them and keeps
+  only the latest snapshot.
+
+The database file is gitignored: it is rebuilt from the raw files by `poe transform`.
