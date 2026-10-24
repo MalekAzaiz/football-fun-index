@@ -192,3 +192,7 @@ def test_ingest_refreshes_open_seasons_only(tmp_path: Path) -> None:
         "2026-10-24T153000Z.csv",
         "2026-10-26T153000Z.csv",
     ]
+
+
+def test_open_seasons_are_in_scope() -> None:
+    assert set(football_data.SEASONS) >= football_data.OPEN_SEASONS

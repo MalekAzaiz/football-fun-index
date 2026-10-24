@@ -67,7 +67,8 @@ list it here.
 - Secrets only in `.env` (gitignored); `.env.example` lists the variable names.
 
 ## Data sources and legal
-- Scope: European big 5 leagues, seasons 2021/22 to 2025/26 (ADR 0002).
+- Scope: European big 5 leagues, seasons 2021/22 to 2026/27, the current one still
+  being played (ADR 0002).
 - football-data.co.uk: the historical source (results, match stats, pre-match odds), one
   CSV per league and season; credit it in the README and dashboard.
 - API-Football free tier (about 100 requests/day): upcoming fixtures and live events only.

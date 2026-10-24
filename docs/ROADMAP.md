@@ -8,12 +8,12 @@ Task IDs are stable (branches are named `task/<id>-<slug>`). To change the plan,
 file in its own commit.
 
 Scope: the European big 5 leagues (Premier League, La Liga, Bundesliga, Serie A, Ligue 1),
-seasons 2021/22 to 2025/26. Data source: football-data.co.uk (see ADR 0002).
+seasons 2021/22 to 2026/27. Data source: football-data.co.uk (see ADR 0002).
 
 ---
 
 ## Phase 1 - Historical data, local (DuckDB)
-Goal: five seasons of big-5 match results, stats and odds queryable in SQL.
+Goal: five complete seasons plus the current one of big-5 match results, stats and odds queryable in SQL.
 
 - [x] **T1.1 football-data.co.uk ingestion.** `ingestion/football_data.py` downloads one
   CSV per league and season (5 leagues x 5 seasons = 25 files) into
@@ -27,6 +27,11 @@ Goal: five seasons of big-5 match results, stats and odds queryable in SQL.
   exists; seasons in `OPEN_SEASONS` are re-downloaded and compared. ADR 0003.
   *Done when:* `uv run poe ingest` saves 25 snapshots; a second run saves nothing; unit
   tests (network mocked) cover changed content, identical content and closed seasons.
+- [x] **T1.1c Current season.** Add 2026/27 to `SEASONS` and `OPEN_SEASONS`, so recent
+  matches are in the history (needed for form features before T4.1). Scope updated in
+  ADR 0002 and CLAUDE.md.
+  *Done when:* `uv run poe ingest` saves 5 snapshots for 2026/27; a second run saves
+  nothing and reports them unchanged; `uv run poe check` is green.
 - [ ] **T1.2 dbt project on DuckDB.** Add `dbt-duckdb`, create the dbt project in
   `transform/` with a profile writing `data/warehouse.duckdb`, declare the raw CSV files
   as sources. Poe task `transform`. ADR for the profile/target setup.
@@ -109,6 +114,4 @@ chosen in T6.1.
   momentum to the label. Only from a source whose terms allow it. Candidate: FotMob
   (shots with minute and xG, momentum), **only if written permission is obtained**; a
   permission request was drafted on 2026-10-10. Store any permission in `docs/`.
-- Add the current season (2026/27) to the history as it completes (add `"2627"` to
-  `OPEN_SEASONS`). Needed before T4.1: form features must include recent matches.
 - External validation of the label (post-match discussion volume, ratings).
