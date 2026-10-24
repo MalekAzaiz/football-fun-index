@@ -21,6 +21,12 @@ Goal: five seasons of big-5 match results, stats and odds queryable in SQL.
   present), retries with backoff, small delay between calls. Poe task `ingest`.
   *Done when:* `uv run poe ingest` downloads all 25 files; a second run downloads nothing;
   unit tests (network mocked) cover the skip and retry logic.
+- [x] **T1.1b Dated raw snapshots.** Raw files are never overwritten: each download is
+  saved as `data/raw/football_data/<season>/<league>/<UTC timestamp>.csv`, only when its
+  content differs from the latest snapshot. Closed seasons are skipped once a snapshot
+  exists; seasons in `OPEN_SEASONS` are re-downloaded and compared. ADR 0003.
+  *Done when:* `uv run poe ingest` saves 25 snapshots; a second run saves nothing; unit
+  tests (network mocked) cover changed content, identical content and closed seasons.
 - [ ] **T1.2 dbt project on DuckDB.** Add `dbt-duckdb`, create the dbt project in
   `transform/` with a profile writing `data/warehouse.duckdb`, declare the raw CSV files
   as sources. Poe task `transform`. ADR for the profile/target setup.
@@ -42,7 +48,7 @@ Goal: a `fun_score` per past match that a football fan agrees with.
   (comeback, lead change), total shots and shots on target, red cards, upset vs
   pre-match odds.
   *Done when:* spot-checking 5 known matches gives the facts a fan would expect.
-- [ ] **T2.2 Define the fun score.** ADR `0003-fun-score-definition.md`: components,
+- [ ] **T2.2 Define the fun score.** ADR `0004-fun-score-definition.md`: components,
   normalisation, weights, and why; known blind spots of a score built from match totals
   (no minute of goals).
   *Done when:* the user approves the ADR.
@@ -103,5 +109,6 @@ chosen in T6.1.
   momentum to the label. Only from a source whose terms allow it. Candidate: FotMob
   (shots with minute and xG, momentum), **only if written permission is obtained**; a
   permission request was drafted on 2026-10-10. Store any permission in `docs/`.
-- Add the current season (2026/27) to the history as it completes.
+- Add the current season (2026/27) to the history as it completes (add `"2627"` to
+  `OPEN_SEASONS`). Needed before T4.1: form features must include recent matches.
 - External validation of the label (post-match discussion volume, ratings).
