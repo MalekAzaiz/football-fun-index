@@ -54,6 +54,9 @@ ROADMAP task does, not before.
 - `uv run poe test` - pytest only
 - `uv run poe ingest` - save football-data.co.uk CSVs as dated snapshots in
   `data/raw/football_data/<season>/<league>/` (idempotent)
+- `uv run poe transform` - `dbt build` in `transform/`: builds the models in
+  `data/warehouse.duckdb` and runs the dbt tests
+- `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.
 

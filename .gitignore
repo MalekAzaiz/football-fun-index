@@ -16,6 +16,7 @@ mlartifacts/
 transform/target/
 transform/logs/
 transform/dbt_packages/
+transform/.user.yml
 
 # Secrets and local settings
 .env
