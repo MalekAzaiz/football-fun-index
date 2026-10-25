@@ -1,0 +1,103 @@
+models:
+  - name: stg_football_data__matches
+    description: >
+      One row per match from football-data.co.uk, latest snapshot of each league season
+      only. Clean names and types, no derived values. A few matches have no stats or no
+      odds (e.g. awarded or postponed), so those columns can be null.
+    columns:
+      - name: match_id
+        description: >
+          md5 of season_code|league_code|home_team|away_team. Each team hosts each other
+          team once per season, so this is unique and does not change if a match is
+          rescheduled. The readable columns of this model map it back to the match.
+        data_tests: [unique, not_null]
+      - name: match_label
+        description: Readable name for logs and dashboards, e.g. "2025/26 E0 · Liverpool v Bournemouth".
+        data_tests: [not_null]
+      - name: season_code
+        description: Season code from the source, e.g. "2526".
+        data_tests: [not_null]
+      - name: season
+        description: Readable season, e.g. "2025/26".
+        data_tests: [not_null]
+      - name: league_code
+        description: football-data.co.uk league code.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['E0', 'SP1', 'D1', 'I1', 'F1']
+      - name: league_name
+        description: League name, e.g. "Premier League".
+        data_tests: [not_null]
+      - name: match_date
+        description: Match date (from dd/mm/yyyy in the source).
+        data_tests: [not_null]
+      - name: kickoff_time_uk
+        description: Kick-off time, UK time (as given by the source).
+      - name: home_team
+        description: Home team name as spelled by football-data.co.uk (not yet canonical, see T3.1).
+        data_tests: [not_null]
+      - name: away_team
+        description: Away team name as spelled by football-data.co.uk.
+        data_tests: [not_null]
+      - name: home_goals
+        description: Full-time goals scored by the home team.
+        data_tests: [not_null]
+      - name: away_goals
+        description: Full-time goals scored by the away team.
+        data_tests: [not_null]
+      - name: full_time_result
+        description: H = home win, D = draw, A = away win.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['H', 'D', 'A']
+      - name: home_goals_half_time
+        description: Home goals at half-time.
+      - name: away_goals_half_time
+        description: Away goals at half-time.
+      - name: half_time_result
+        description: Result at half-time (H/D/A). Null for one awarded match.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['H', 'D', 'A']
+      - name: home_shots
+        description: Home shots (all).
+      - name: away_shots
+        description: Away shots (all).
+      - name: home_shots_on_target
+        description: Home shots on target.
+      - name: away_shots_on_target
+        description: Away shots on target.
+      - name: home_corners
+        description: Home corners.
+      - name: away_corners
+        description: Away corners.
+      - name: home_fouls
+        description: Fouls committed by the home team.
+      - name: away_fouls
+        description: Fouls committed by the away team.
+      - name: home_yellow_cards
+        description: Home yellow cards.
+      - name: away_yellow_cards
+        description: Away yellow cards.
+      - name: home_red_cards
+        description: Home red cards.
+      - name: away_red_cards
+        description: Away red cards.
+      - name: odds_home_win
+        description: Market-average decimal odds for a home win, collected before closing (AvgH).
+      - name: odds_draw
+        description: Market-average decimal odds for a draw, before closing (AvgD).
+      - name: odds_away_win
+        description: Market-average decimal odds for an away win, before closing (AvgA).
+      - name: odds_over_2_5_goals
+        description: Market-average decimal odds for over 2.5 goals, before closing (Avg>2.5).
+      - name: odds_under_2_5_goals
+        description: Market-average decimal odds for under 2.5 goals, before closing (Avg<2.5).
+      - name: snapshot_at
+        description: UTC timestamp of the raw snapshot this row comes from (lineage, ADR 0003).
+        data_tests: [not_null]
