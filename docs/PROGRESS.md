@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-10-26 - T1.4 dbt in CI (in progress: waiting for the CI run)
+- Done: (written hands-on by the user) CI now runs the pipeline on a small fixture:
+  `tests/fixtures/football_data/2526/{E0,SP1}.csv` (header + 5 real matches each, BOM
+  kept). CI serves that folder with `python -m http.server` (standard library) and
+  points ingestion at it with `FOOTBALL_DATA_BASE_URL`, so the real download/snapshot
+  code runs without calling football-data.co.uk. Steps: ingest, ingest again and `grep`
+  for "saved 0, unchanged 0, skipped 2" (idempotency), then `poe transform` (dbt build +
+  tests). Ingestion got `FOOTBALL_DATA_BASE_URL` / `FOOTBALL_DATA_RAW_DIR` overrides
+  (`os.getenv(...) or default`, so an empty value falls back) and `--seasons` /
+  `--leagues` CLI args (`choices` rejects unknown leagues). The env var is set per CI
+  step, never per job: set globally it broke `test_csv_url`.
+- Verified: `uv run poe check` green (17 tests). Locally against the fixture server with
+  a temp raw dir: first ingest saved 2 snapshots, second skipped 2. Workflow YAML
+  parses to the expected commands. Not yet verified: a green GitHub Actions run (needs
+  push + PR, since CI runs on `main` pushes and pull requests only).
+- Next: push the branch, open a PR, check the run is green, then tick T1.4 and merge.
+  Then T2.1 match facts.
+- Issues / open questions: no unit test for the new CLI args yet (planned, skipped;
+  covered by the CI run). Local dbt was not rerun on the fixture (it would overwrite
+  `data/warehouse.duckdb`).
+
 ## 2026-10-25 - T1.3 Staging model
 - Done: (written hands-on by the user) `stg_football_data__matches`, a view with one row
   per match: CTEs parse season, league and snapshot from `filename`, keep only the latest
