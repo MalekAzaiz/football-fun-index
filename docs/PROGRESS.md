@@ -13,6 +13,29 @@ Template:
 
 ---
 
+## 2026-10-25 - T1.3 Staging model
+- Done: (written hands-on by the user) `stg_football_data__matches`, a view with one row
+  per match: CTEs parse season, league and snapshot from `filename`, keep only the latest
+  snapshot per league season (`qualify` on a window `max`), then rename and cast 36
+  columns. `match_id` = md5(season_code|league_code|home_team|away_team): a natural key
+  (each pairing is played once per season) that survives rescheduling; the model itself
+  maps it back to the match, plus a readable `match_label`. Odds: market average before
+  closing (`Avg*`), the same kind the fixtures file gives for upcoming matches (T4.1).
+  `schema.yml` documents every column; 18 tests (unique/not_null on `match_id`,
+  not_null on keys, accepted_values on league code and results).
+- Verified: `uv run poe transform` -> PASS=21 (3 source + 18 model tests); rows per
+  league season in the model vs an independent Python `csv` count of each latest
+  snapshot -> 30/30 equal, 0 mismatches (one-off script, deleted); Liverpool v
+  Bournemouth 2025/26 reads 4-2, 19 shots as in the raw CSV; `uv run poe check` green
+  (17 tests).
+- Next: T1.4 dbt in CI.
+- Issues / open questions: two matches have gaps, kept with nulls: Torino v Fiorentina
+  2021/22 (no odds) and Union Berlin v Bochum 2024/25 (awarded, no stats, no half-time
+  result); T2.x must decide how to treat them. Dates were all `dd/mm/yyyy` (no 2-digit
+  years). The latest-snapshot filter is only exercised once 2026/27 gets a second
+  snapshot. `dbt build` takes ~22 s because the view re-reads the CSVs per test;
+  materialise as a table if it grows.
+
 ## 2026-10-24 - T1.2 dbt project on DuckDB
 - Done: (built hands-on by the user, step by step) `dbt-duckdb` added (dbt Core 1.12.6,
   adapter 1.11.0). dbt project in `transform/` with an in-repo `profiles.yml` (target

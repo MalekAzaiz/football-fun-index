@@ -36,7 +36,7 @@ Goal: five complete seasons plus the current one of big-5 match results, stats a
   `transform/` with a profile writing `data/warehouse.duckdb`, declare the raw CSV files
   as sources. Poe task `transform`. ADR for the profile/target setup.
   *Done when:* `dbt debug` passes and a source can be queried.
-- [ ] **T1.3 Staging model.** `stg_football_data__matches`: one row per match with league,
+- [x] **T1.3 Staging model.** `stg_football_data__matches`: one row per match with league,
   season, date, teams, full-time and half-time score, shots, shots on target, corners,
   fouls, cards, and pre-match odds (1X2 and over/under 2.5), clean names and types, with
   `schema.yml` descriptions and key tests.
