@@ -13,7 +13,7 @@ Template:
 
 ---
 
-## 2026-10-26 - T1.4 dbt in CI (in progress: waiting for the CI run)
+## 2026-10-26 - T1.4 dbt in CI
 - Done: (written hands-on by the user) CI now runs the pipeline on a small fixture:
   `tests/fixtures/football_data/2526/{E0,SP1}.csv` (header + 5 real matches each, BOM
   kept). CI serves that folder with `python -m http.server` (standard library) and
@@ -26,10 +26,9 @@ Template:
   step, never per job: set globally it broke `test_csv_url`.
 - Verified: `uv run poe check` green (17 tests). Locally against the fixture server with
   a temp raw dir: first ingest saved 2 snapshots, second skipped 2. Workflow YAML
-  parses to the expected commands. Not yet verified: a green GitHub Actions run (needs
-  push + PR, since CI runs on `main` pushes and pull requests only).
-- Next: push the branch, open a PR, check the run is green, then tick T1.4 and merge.
-  Then T2.1 match facts.
+  parses to the expected commands. GitHub Actions on the PR: "CI / check
+  (pull_request) Successful in 29s", including the fixture ingest and dbt build steps.
+- Next: T2.1 match facts.
 - Issues / open questions: no unit test for the new CLI args yet (planned, skipped;
   covered by the CI run). Local dbt was not rerun on the fixture (it would overwrite
   `data/warehouse.duckdb`).
