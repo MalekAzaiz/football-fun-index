@@ -42,7 +42,7 @@ Goal: five complete seasons plus the current one of big-5 match results, stats a
   `schema.yml` descriptions and key tests.
   *Done when:* `uv run poe transform` (dbt build) is green and the row count per file
   equals the CSV row count.
-- [ ] **T1.4 dbt in CI.** CI runs ingestion on a small fixture and `dbt build`.
+- [x] **T1.4 dbt in CI.** CI runs ingestion on a small fixture and `dbt build`.
   *Done when:* a push shows a green CI run including dbt.
 
 ## Phase 2 - The label: how fun *was* a match?
