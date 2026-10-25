@@ -9,7 +9,9 @@ OPEN_SEASONS are downloaded on every run and compared. Choosing the latest snaps
 dbt's job, not ingestion's.
 """
 
+import argparse
 import logging
+import os
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -19,9 +21,11 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-BASE_URL = "https://football-data.co.uk/mmz4281"
-RAW_DIR = Path(__file__).resolve().parents[1] / "data" / "raw" / "football_data"
-
+BASE_URL = os.getenv("FOOTBALL_DATA_BASE_URL") or "https://football-data.co.uk/mmz4281"
+RAW_DIR = Path(
+    os.getenv("FOOTBALL_DATA_RAW_DIR")
+    or Path(__file__).resolve().parents[1] / "data" / "raw" / "football_data"
+)
 # football-data.co.uk league codes for the European big 5.
 LEAGUES = {
     "E0": "Premier League",
@@ -176,7 +180,23 @@ def ingest(
 def main() -> None:
     """Command-line entry point (`uv run poe ingest`)."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    ingest()
+
+    parser = argparse.ArgumentParser(description="Ingest football data from football-data.co.uk")
+    parser.add_argument(
+        "--seasons",
+        nargs="+",
+        default=SEASONS,
+        help="one or more seasons to ingest (default is all seasons).",
+    )
+    parser.add_argument(
+        "--leagues",
+        nargs="+",
+        default=None,
+        choices=list(LEAGUES),
+        help="one or more leagues to ingest (default is all leagues).",
+    )
+    args = parser.parse_args()
+    ingest(seasons=args.seasons, leagues=args.leagues)
 
 
 if __name__ == "__main__":

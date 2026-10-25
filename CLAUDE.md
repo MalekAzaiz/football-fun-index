@@ -54,6 +54,8 @@ ROADMAP task does, not before.
 - `uv run poe test` - pytest only
 - `uv run poe ingest` - save football-data.co.uk CSVs as dated snapshots in
   `data/raw/football_data/<season>/<league>/` (idempotent)
+  Options: `--seasons 2526 --leagues E0 SP1`; env overrides `FOOTBALL_DATA_BASE_URL`,
+  `FOOTBALL_DATA_RAW_DIR` (used by CI with a local fixture server).
 - `uv run poe transform` - `dbt build` in `transform/`: builds the models in
   `data/warehouse.duckdb` and runs the dbt tests
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
