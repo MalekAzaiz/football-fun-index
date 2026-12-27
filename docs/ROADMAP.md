@@ -57,8 +57,8 @@ Goal: a `fun_score` per past match that a football fan agrees with.
   normalisation, weights, and why; known blind spots of a score built from match totals
   (no minute of goals).
   *Done when:* the user approves the ADR.
-- [ ] **T2.3 `fct_match_fun_score`.** Implement the ADR in dbt, with tests (range,
-  not_null, one row per match). Notebook listing top/bottom 10 matches.
+- [x] **T2.3 `fct_match_fun_score`.** Implement the ADR in dbt, with tests (range,
+  not_null, one row per match). Docs page listing the top/bottom 10 matches.
   *Done when:* the user, as a fan, finds the top/bottom 10 believable.
 
 ## Phase 3 - Features and training

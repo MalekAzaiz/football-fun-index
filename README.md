@@ -9,10 +9,13 @@ the way an engineer measures a signal. Scope: the European big 5 leagues, recent
 
 ## Idea
 There is no "fun" column in any football dataset, so the target is engineered: a
-**fun score** built from each match's statistics (goals, how close the score was,
-comebacks between half-time and full-time, shots, red cards, upsets against the odds). A
-model then learns to predict that score from what is known before kickoff (team form,
-odds).
+**fun score** from 0 to 100, built from each match's statistics. It averages four
+categories: **Action** (goals), **Thriller** (a close score), **Twists** (comebacks after
+half-time) and **Openness** (both teams had shots on target). A model then learns to predict
+that score from what is known before kickoff (team form, odds).
+
+See the [most and least fun matches](docs/fun-score.md) and
+[how the score was defined](docs/decisions/0004-fun-score-definition.md).
 
 ## Architecture
 ```mermaid

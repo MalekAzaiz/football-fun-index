@@ -17,6 +17,22 @@ margins as (
     from matches
 ),
 
+-- the match seen by the team leading at half-time (nulls if level at half-time)
+half_time_leader as (
+    select
+        *,
+        abs(half_time_margin) as half_time_lead,
+        case half_time_result
+            when 'H' then full_time_margin
+            when 'A' then -full_time_margin
+        end as half_time_leader_final_margin,
+        case half_time_result
+            when 'H' then 1 / odds_home_win / implied_probability_total
+            when 'A' then 1 / odds_away_win / implied_probability_total
+        end as half_time_leader_pre_match_probability
+    from margins
+),
+
 final as (
     select
         -- keys and context
@@ -35,6 +51,18 @@ final as (
         -- drama: only the half-time and full-time scores are known, not the goal minutes
         home_goals + away_goals - home_goals_half_time - away_goals_half_time
             as second_half_goals,
+        half_time_lead,
+        half_time_leader_final_margin,
+        half_time_leader_pre_match_probability,
+        -- extending a lead is not a turnaround; beating the leader counts one more
+        case
+            when half_time_result = 'D' and full_time_result = 'D' then 0
+            when half_time_result = 'D' then 1
+            when half_time_leader_final_margin >= half_time_lead then 0
+            when half_time_leader_final_margin >= 0
+                then half_time_lead - half_time_leader_final_margin
+            when half_time_leader_final_margin < 0 then half_time_lead + 1
+        end as turnaround_goals,
         abs(full_time_margin - half_time_margin) as second_half_swing,
         half_time_result <> full_time_result as result_changed_after_half_time,
         (half_time_result = 'H' and full_time_result = 'A')
@@ -54,7 +82,7 @@ final as (
             when 'A' then 1 / odds_away_win / implied_probability_total
         end as winner_pre_match_probability
 
-    from margins
+    from half_time_leader
 )
 
 select * from final
