@@ -38,6 +38,7 @@ uv sync
 uv run poe check       # lint + tests
 uv run poe ingest      # download the raw CSV snapshots
 uv run poe transform   # dbt build: models and tests in DuckDB
+uv run poe dashboard   # browse the matches and their fun scores
 ```
 
 ## How this project is built

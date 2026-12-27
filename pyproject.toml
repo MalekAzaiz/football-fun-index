@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "dbt-duckdb>=1.11.0",
     "requests>=2.32",
+    "streamlit>=1.69.0",
 ]
 
 [dependency-groups]
@@ -38,4 +39,5 @@ test = "pytest -q"
 check = ["lint", "format-check", "test"]
 ingest = "python -m ingestion.football_data"
 transform = { cmd = "dbt build", cwd = "transform" }
+dashboard = "python -m streamlit run serving/dashboard/app.py"
 dbt-debug = { cmd = "dbt debug", cwd = "transform" }

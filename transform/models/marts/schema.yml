@@ -57,6 +57,81 @@ models:
               arguments:
                 values: ['v1']
 
+  - name: fct_match_dashboard
+    description: >
+      One row per scored match with everything the dashboard shows: names, date, scores and
+      the facts behind "why this score".
+    columns:
+      - name: match_id
+        description: Key of the match, from fct_match_fun_score.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_match_fun_score')
+                field: match_id
+      - name: league_name
+        description: 'Name of the league.'
+        data_tests: [not_null]
+      - name: season
+        description: 'Readable season, e.g. "2025/26".'
+        data_tests: [not_null]
+      - name: match_date
+        description: 'Match date.'
+        data_tests: [not_null]
+      - name: home_team
+        description: 'Home team.'
+        data_tests: [not_null]
+      - name: away_team
+        description: 'Away team.'
+        data_tests: [not_null]
+      - name: match_name
+        description: 'Teams and final score, e.g. "Tottenham 3-4 Chelsea".'
+        data_tests: [not_null]
+      - name: half_time_score
+        description: 'Half-time score, home team first.'
+        data_tests: [not_null]
+      - name: total_goals
+        description: 'Goals of both teams.'
+        data_tests: [not_null]
+      - name: home_shots_on_target
+        description: 'Shots on target of the home team.'
+        data_tests: [not_null]
+      - name: away_shots_on_target
+        description: 'Shots on target of the away team.'
+        data_tests: [not_null]
+      - name: half_time_leader
+        description: 'Team leading at half-time. Null if level.'
+      - name: half_time_lead
+        description: 'Goal difference at half-time, 0 if level.'
+        data_tests: [not_null]
+      - name: half_time_leader_final_margin
+        description: 'Final goal difference seen by the half-time leader. Null if level at half-time.'
+      - name: winner
+        description: 'Winning team. Null for a draw.'
+      - name: action_score
+        description: 'Action category (ADR 0004).'
+        data_tests: [not_null]
+      - name: thriller_score
+        description: 'Thriller category (ADR 0004).'
+        data_tests: [not_null]
+      - name: twists_score
+        description: 'Twists category (ADR 0004).'
+        data_tests: [not_null]
+      - name: openness_score
+        description: 'Openness category (ADR 0004).'
+        data_tests: [not_null]
+      - name: fun_score_before_limit
+        description: 'Fun score before the limit of 50.'
+        data_tests: [not_null]
+      - name: fun_score
+        description: 'The final fun score.'
+        data_tests: [not_null]
+      - name: is_limited
+        description: 'True if the limit lowered the score.'
+        data_tests: [not_null]
+
 unit_tests:
   - name: fun_score_percentiles_and_limit
     description: >
@@ -95,3 +170,28 @@ unit_tests:
         - {match_id: decided low score, action_score: 25.0, thriller_score: 62.5, fun_score: 25.0, is_limited: false}
         - {match_id: outsider led, action_score: 100.0, thriller_score: 62.5, fun_score: 100.0, is_limited: false}
         - {match_id: gap closed, action_score: 100.0, thriller_score: 62.5, fun_score: 100.0, is_limited: false}
+
+  - name: dashboard_names_teams
+    description: The half-time leader and the winner are the right teams, for both sides.
+    model: fct_match_dashboard
+    given:
+      - input: ref('fct_match_fun_score')
+        rows:
+          - {match_id: home led and lost}
+          - {match_id: away led and won}
+          - {match_id: always level}
+      - input: ref('int_match_facts')
+        rows:
+          - {match_id: home led and lost}
+          - {match_id: away led and won}
+          - {match_id: always level}
+      - input: ref('stg_football_data__matches')
+        rows:
+          - {match_id: home led and lost, home_team: A, away_team: B, home_goals_half_time: 2, away_goals_half_time: 1, half_time_result: H, home_goals: 3, away_goals: 4, full_time_result: A}
+          - {match_id: away led and won, home_team: A, away_team: B, home_goals_half_time: 0, away_goals_half_time: 2, half_time_result: A, home_goals: 2, away_goals: 4, full_time_result: A}
+          - {match_id: always level, home_team: A, away_team: B, home_goals_half_time: 0, away_goals_half_time: 0, half_time_result: D, home_goals: 1, away_goals: 1, full_time_result: D}
+    expect:
+      rows:
+        - {match_id: home led and lost, match_name: A 3-4 B, half_time_score: 2-1, half_time_leader: A, winner: B}
+        - {match_id: away led and won, match_name: A 2-4 B, half_time_score: 0-2, half_time_leader: B, winner: B}
+        - {match_id: always level, match_name: A 1-1 B, half_time_score: 0-0, half_time_leader: null, winner: null}

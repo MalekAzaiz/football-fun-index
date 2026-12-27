@@ -58,6 +58,8 @@ ROADMAP task does, not before.
   `FOOTBALL_DATA_RAW_DIR` (used by CI with a local fixture server).
 - `uv run poe transform` - `dbt build` in `transform/`: builds the models in
   `data/warehouse.duckdb` and runs the dbt tests
+- `uv run poe dashboard` - Streamlit app on past matches, reads `fct_match_dashboard`
+  (env override `WAREHOUSE_PATH`, used by the tests)
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.
