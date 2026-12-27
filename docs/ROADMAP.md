@@ -8,8 +8,7 @@ Task IDs are stable (branches are named `task/<id>-<slug>`). To change the plan,
 file in its own commit.
 
 Scope: the European big 5 leagues (Premier League, La Liga, Bundesliga, Serie A, Ligue 1),
-seasons 2021/22 to 2026/27. Data sources: football-data.co.uk (results, odds; ADR 0002) and
-FotMob (match detail from 2023/24; ADR 0006).
+seasons 2021/22 to 2026/27. Data source: football-data.co.uk (see ADR 0002).
 
 ---
 
@@ -45,33 +44,18 @@ Goal: five complete seasons plus the current one of big-5 match results, stats a
   equals the CSV row count.
 - [x] **T1.4 dbt in CI.** CI runs ingestion on a small fixture and `dbt build`.
   *Done when:* a push shows a green CI run including dbt.
-- [ ] **T1.5 FotMob ingestion.** `ingestion/fotmob.py`: import the lab's stored JSON once,
-  then download only new finished matches (ADR 0006). Poe task `ingest-fotmob`. Update the
-  README's idea, diagram and data section for the second source.
-  *Done when:* the 5,553 lab matches are in `data/raw/fotmob/`; matches finished since are
-  downloaded; a second run stores nothing; unit tests (network mocked) cover it.
-- [ ] **T1.6 FotMob staging.** `stg_fotmob__matches`, `stg_fotmob__goals`,
-  `stg_fotmob__shots`, `stg_fotmob__team_stats`, `stg_fotmob__momentum`. CI runs them on
-  small invented files.
-  *Done when:* dbt build is green locally and in CI; goals add up to the final score for
-  each side of every match, exceptions listed.
-- [ ] **T3.1 Team mapping** (moved here from Phase 3, ID kept). dbt seed giving one
-  canonical name per club across seasons and sources, keyed on the FotMob team ID for
-  FotMob. Also needed for upcoming fixtures.
-  *Done when:* a dbt test proves every team in staging maps to exactly one canonical team,
-  and every FotMob match up to the league's latest CSV date joins to exactly one
-  football-data.co.uk match with the same score.
 
 ## Phase 2 - The label: how fun *was* a match?
 Goal: a `fun_score` per past match that a football fan agrees with.
 
 - [ ] **T2.1 Match facts.** `int_match_facts`: per match, derived facts used by the label,
-  e.g. total goals, goal margin, lead changes, comebacks, late goals, total xG, the weaker
-  side's xG and shots on target, big chances, momentum switches, red cards, upset vs
+  e.g. total goals, goal margin, both teams scored, half-time to full-time swing
+  (comeback, lead change), total shots and shots on target, red cards, upset vs
   pre-match odds.
   *Done when:* spot-checking 5 known matches gives the facts a fan would expect.
 - [ ] **T2.2 Define the fun score.** ADR `0004-fun-score-definition.md`: components,
-  normalisation, weights, and why; known blind spots.
+  normalisation, weights, and why; known blind spots of a score built from match totals
+  (no minute of goals).
   *Done when:* the user approves the ADR.
 - [ ] **T2.3 `fct_match_fun_score`.** Implement the ADR in dbt, with tests (range,
   not_null, one row per match). Notebook listing top/bottom 10 matches.
@@ -80,11 +64,14 @@ Goal: a `fun_score` per past match that a football fan agrees with.
 ## Phase 3 - Features and training
 Goal: a model that predicts the fun score before kickoff and beats a naive baseline.
 
+- [ ] **T3.1 Team-name mapping.** dbt seed giving one canonical name per team, so the same
+  club is one team across seasons and across sources (needed for upcoming fixtures).
+  *Done when:* a dbt test proves every team in staging maps to exactly one canonical team.
 - [ ] **T3.2 Team form features.** `int_team_form`: rolling stats per team computed only
   from matches **before** each kickoff.
   *Done when:* a dbt test proves no feature uses a match on or after its kickoff date.
-- [ ] **T3.3 `ml_training_set`.** One row per scored match: pre-match features (form,
-  pre-match odds) + `fun_score`.
+- [ ] **T3.3 `ml_training_set`.** One row per match: pre-match features (form, pre-match
+  odds) + `fun_score`.
   *Done when:* dbt build green, no nulls in the label.
 - [ ] **T3.4 Baseline and model.** `ml/train.py`: time-based split (train on earlier
   seasons, test on the latest one), baseline = mean fun score, then a gradient-boosting
@@ -99,13 +86,11 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
 - [ ] **T4.2 FastAPI.** `GET /predict/{match_id}`, `GET /upcoming` (ranked by predicted
   fun), pydantic schemas, tests with TestClient.
 - [ ] **T4.3 Streamlit dashboard.** Upcoming matches ranked + past matches' fun scores
-  and their components. football-data.co.uk and FotMob credited.
+  and their components. football-data.co.uk credited.
 - [ ] **T4.4 Docker.** Dockerfile(s) + `docker-compose.yml` (API, dashboard, MLflow).
-  Decide first what a clean clone shows, since raw FotMob data is not shared (ADR 0006).
   *Done when:* `docker compose up` on a clean clone shows predictions.
 - [ ] **T4.5 README for recruiters.** Architecture diagram, how fun is defined, results
-  vs baseline, screenshots/GIF, "built with Claude Code". Then publish the repo, once
-  FotMob's written reply is in `docs/` and covers public use (ADR 0006).
+  vs baseline, screenshots/GIF, "built with Claude Code". Then publish the repo.
 
 ## Phase 5 - Orchestration and cloud
 - [ ] **T5.1 Airflow.** DAGs `daily_ingest` and `weekly_retrain` (docker-compose).
@@ -125,4 +110,8 @@ chosen in T6.1.
 ---
 
 ## Backlog (ideas, not planned)
+- Minute-level events (goal minutes, xG per shot) for past matches, to add late goals and
+  momentum to the label. Candidate: FotMob, **on hold** since 2026-12-27 because its
+  endpoint blocks scripts (ADR 0006). Resume only with an access method approved by FotMob,
+  and with its written reply stored in `docs/`.
 - External validation of the label (post-match discussion volume, ratings).
