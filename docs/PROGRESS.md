@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-27 - T2.3 Fun score model
+- Done: `fct_match_fun_score` (table): four category scores, the fun score, the score before
+  the limit, whether the limit applied, and the version. The percentile formula is a macro
+  (`reference_percentile`), the reference seasons are a dbt variable. `int_match_facts` got
+  the half-time leader facts and `turnaround_goals`. `docs/fun-score.md` lists the top and
+  bottom 10 (instead of a notebook: no new dependency). README corrected.
+- Verified: `uv run poe transform` -> PASS=55, with unit tests for every Twists case, the
+  percentiles and the limit; all 9,651 scores identical to an independent Python script; the
+  same build passes on the CI fixture; `uv run poe check` green (17 tests). The user, as a
+  fan, approved the top and bottom 10.
+- Next: Phase 3, T3.1 team-name mapping.
+- Issues / open questions: nine of the top 10 are draws after a comeback, and 39 matches
+  share the lowest score (1-0 wins decided before half-time). Both follow from the
+  definition. New labels are still needed for a fair check of the score.
+
 ## 2026-12-27 - T2.2 Define the fun score
 - Done: ADR 0004. Fun score v1 = average of Action, Thriller, Twists and Openness (25%
   each), as a percentile against seasons 2021/22 to 2025/26, limited to 50 when the match

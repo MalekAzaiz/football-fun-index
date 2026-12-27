@@ -12,3 +12,9 @@ models:
     staging:
       # tables: the raw CSVs are read once per build, not once per test (ADR 0005)
       +materialized: table
+    marts:
+      +materialized: table
+
+vars:
+  # Frozen (ADR 0004): changing this list moves every score, so it needs a new version.
+  fun_score_reference_seasons: ['2122', '2223', '2324', '2425', '2526']

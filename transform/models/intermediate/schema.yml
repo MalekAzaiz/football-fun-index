@@ -38,6 +38,21 @@ models:
         data_tests: [not_null]
       - name: second_half_goals
         description: Goals scored after half-time.
+      - name: half_time_lead
+        description: Goal difference at half-time, 0 if level.
+      - name: half_time_leader_final_margin
+        description: >
+          Final goal difference seen by the team leading at half-time: negative if it lost.
+          Null if level at half-time.
+      - name: half_time_leader_pre_match_probability
+        description: >
+          Probability of winning of the team leading at half-time, from the odds before
+          kickoff, bookmaker margin removed. Null if level at half-time or without odds.
+      - name: turnaround_goals
+        description: >
+          How much the half-time situation was overturned (Twists in ADR 0004). 0 if the
+          leader kept or extended the lead, else the goals of lead lost, plus 1 if the leader
+          was beaten. If level at half-time: 1 if a team won, 0 for a draw.
       - name: second_half_swing
         description: >
           How far the goal difference moved after half-time. 3-0 at half-time then 3-4 is a
@@ -80,6 +95,33 @@ unit_tests:
         - {match_id: late equaliser, total_goals: 2, goal_margin: 0, weaker_side_goals: 1, both_teams_scored: true, second_half_goals: 1, second_half_swing: 1, result_changed_after_half_time: true, is_comeback_win: false}
         - {match_id: nothing moved, total_goals: 0, goal_margin: 0, weaker_side_goals: 0, both_teams_scored: false, second_half_goals: 0, second_half_swing: 0, result_changed_after_half_time: false, is_comeback_win: false}
         - {match_id: no half-time score, total_goals: 2, goal_margin: 2, weaker_side_goals: 0, both_teams_scored: false, second_half_goals: null, second_half_swing: null, result_changed_after_half_time: null, is_comeback_win: null}
+
+  - name: match_facts_turnaround
+    description: Every case of the Twists table in ADR 0004, for both sides.
+    model: int_match_facts
+    given:
+      - input: ref('stg_football_data__matches')
+        rows:
+          - {match_id: lead extended, home_goals_half_time: 0, away_goals_half_time: 2, half_time_result: A, home_goals: 0, away_goals: 5, full_time_result: A}
+          - {match_id: lead kept, home_goals_half_time: 1, away_goals_half_time: 0, half_time_result: H, home_goals: 2, away_goals: 1, full_time_result: H}
+          - {match_id: lead shrank, home_goals_half_time: 3, away_goals_half_time: 0, half_time_result: H, home_goals: 3, away_goals: 1, full_time_result: H}
+          - {match_id: levelled, home_goals_half_time: 3, away_goals_half_time: 0, half_time_result: H, home_goals: 3, away_goals: 3, full_time_result: D}
+          - {match_id: leader lost, home_goals_half_time: 3, away_goals_half_time: 0, half_time_result: H, home_goals: 3, away_goals: 4, full_time_result: A}
+          - {match_id: leader lost by many, home_goals_half_time: 0, away_goals_half_time: 1, half_time_result: A, home_goals: 4, away_goals: 1, full_time_result: H}
+          - {match_id: level then won, home_goals_half_time: 1, away_goals_half_time: 1, half_time_result: D, home_goals: 2, away_goals: 6, full_time_result: A}
+          - {match_id: level then draw, home_goals_half_time: 0, away_goals_half_time: 0, half_time_result: D, home_goals: 1, away_goals: 1, full_time_result: D}
+          - {match_id: no half-time score, home_goals_half_time: null, away_goals_half_time: null, half_time_result: null, home_goals: 0, away_goals: 2, full_time_result: A}
+    expect:
+      rows:
+        - {match_id: lead extended, half_time_lead: 2, half_time_leader_final_margin: 5, turnaround_goals: 0}
+        - {match_id: lead kept, half_time_lead: 1, half_time_leader_final_margin: 1, turnaround_goals: 0}
+        - {match_id: lead shrank, half_time_lead: 3, half_time_leader_final_margin: 2, turnaround_goals: 1}
+        - {match_id: levelled, half_time_lead: 3, half_time_leader_final_margin: 0, turnaround_goals: 3}
+        - {match_id: leader lost, half_time_lead: 3, half_time_leader_final_margin: -1, turnaround_goals: 4}
+        - {match_id: leader lost by many, half_time_lead: 1, half_time_leader_final_margin: -3, turnaround_goals: 2}
+        - {match_id: level then won, half_time_lead: 0, half_time_leader_final_margin: null, turnaround_goals: 1}
+        - {match_id: level then draw, half_time_lead: 0, half_time_leader_final_margin: null, turnaround_goals: 0}
+        - {match_id: no half-time score, half_time_lead: null, half_time_leader_final_margin: null, turnaround_goals: null}
 
   - name: match_facts_surprise
     description: The winner's probability has the bookmaker margin removed; draws have none.

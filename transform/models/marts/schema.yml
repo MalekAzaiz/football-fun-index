@@ -1,0 +1,97 @@
+models:
+  - name: fct_match_fun_score
+    description: >
+      Fun score v1 of each match, from 0 to 100 (ADR 0004). 80 means more fun than about 80%
+      of the reference matches (seasons 2021/22 to 2025/26). Known only after the match, so
+      never a feature of that same match. A match without half-time score or shots on target
+      is absent.
+    columns:
+      - name: match_id
+        description: Key of the match, from int_match_facts.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_match_facts')
+                field: match_id
+      - name: match_label
+        description: Readable name of the match.
+        data_tests: [not_null]
+      - name: season_code
+        description: Season code from the source, e.g. "2526".
+        data_tests: [not_null]
+      - name: league_code
+        description: football-data.co.uk league code.
+        data_tests: [not_null]
+      - name: match_date
+        description: Match date.
+        data_tests: [not_null]
+      - name: action_score
+        description: Did a lot happen? Percentile of the total goals.
+        data_tests: [not_null]
+      - name: thriller_score
+        description: >
+          Was the result close? Average of two percentiles: closeness of the final score, and
+          goals of the team that scored fewer.
+        data_tests: [not_null]
+      - name: twists_score
+        description: Did the match turn around? Percentile of the turnaround goals.
+        data_tests: [not_null]
+      - name: openness_score
+        description: Did both teams attack? Percentile of the weaker side's shots on target.
+        data_tests: [not_null]
+      - name: fun_score_before_limit
+        description: Percentile of the average of the four categories.
+        data_tests: [not_null]
+      - name: fun_score
+        description: The final score. At most 50 if the match was decided at half-time.
+        data_tests: [not_null]
+      - name: is_limited
+        description: True if the limit lowered the score.
+        data_tests: [not_null]
+      - name: fun_score_version
+        description: Version of the definition. Changes with the formula or the reference.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['v1']
+
+unit_tests:
+  - name: fun_score_percentiles_and_limit
+    description: >
+      Four reference matches differ only by their goals, so their scores are 25, 50, 75 and
+      100. New matches are ranked against them without moving them. The last five check the
+      limit; their final margins are invented to isolate it.
+    model: fct_match_fun_score
+    overrides:
+      vars:
+        fun_score_reference_seasons: ['2122']
+    given:
+      - input: ref('int_match_facts')
+        rows:
+          - {match_id: ref 0 goals, season_code: '2122', total_goals: 0, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 0}
+          - {match_id: ref 1 goal, season_code: '2122', total_goals: 1, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 0}
+          - {match_id: ref 3 goals, season_code: '2122', total_goals: 3, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 0}
+          - {match_id: ref 4 goals, season_code: '2122', total_goals: 4, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 0}
+          - {match_id: new between, season_code: '2627', total_goals: 2, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 0}
+          - {match_id: new above all, season_code: '2627', total_goals: 9, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 0}
+          - {match_id: no stats, season_code: '2627', total_goals: 9, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: null, weaker_side_shots_on_target: null, half_time_lead: null}
+          - {match_id: decided, season_code: '2627', total_goals: 4, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 2, half_time_leader_final_margin: 2, half_time_leader_pre_match_probability: 0.35}
+          - {match_id: decided no odds, season_code: '2627', total_goals: 4, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 2, half_time_leader_final_margin: 2, half_time_leader_pre_match_probability: null}
+          - {match_id: decided low score, season_code: '2627', total_goals: 0, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 2, half_time_leader_final_margin: 2, half_time_leader_pre_match_probability: 0.8}
+          - {match_id: outsider led, season_code: '2627', total_goals: 4, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 2, half_time_leader_final_margin: 2, half_time_leader_pre_match_probability: 0.34}
+          - {match_id: gap closed, season_code: '2627', total_goals: 4, goal_margin: 1, weaker_side_goals: 0, turnaround_goals: 0, weaker_side_shots_on_target: 0, half_time_lead: 2, half_time_leader_final_margin: 1, half_time_leader_pre_match_probability: 0.8}
+    expect:
+      rows:
+        - {match_id: ref 0 goals, action_score: 25.0, thriller_score: 62.5, fun_score: 25.0, is_limited: false}
+        - {match_id: ref 1 goal, action_score: 50.0, thriller_score: 62.5, fun_score: 50.0, is_limited: false}
+        - {match_id: ref 3 goals, action_score: 75.0, thriller_score: 62.5, fun_score: 75.0, is_limited: false}
+        - {match_id: ref 4 goals, action_score: 100.0, thriller_score: 62.5, fun_score: 100.0, is_limited: false}
+        - {match_id: new between, action_score: 62.5, thriller_score: 62.5, fun_score: 62.5, is_limited: false}
+        - {match_id: new above all, action_score: 100.0, thriller_score: 62.5, fun_score: 100.0, is_limited: false}
+        - {match_id: decided, action_score: 100.0, thriller_score: 62.5, fun_score: 50.0, is_limited: true}
+        - {match_id: decided no odds, action_score: 100.0, thriller_score: 62.5, fun_score: 50.0, is_limited: true}
+        - {match_id: decided low score, action_score: 25.0, thriller_score: 62.5, fun_score: 25.0, is_limited: false}
+        - {match_id: outsider led, action_score: 100.0, thriller_score: 62.5, fun_score: 100.0, is_limited: false}
+        - {match_id: gap closed, action_score: 100.0, thriller_score: 62.5, fun_score: 100.0, is_limited: false}
