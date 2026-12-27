@@ -9,4 +9,6 @@ model-paths: ["models"]
 models:
   football_fun_index:
     +materialized: view
-    
+    staging:
+      # tables: the raw CSVs are read once per build, not once per test (ADR 0005)
+      +materialized: table

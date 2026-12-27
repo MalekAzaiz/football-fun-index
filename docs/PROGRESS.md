@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-27 - T2.1 Match facts
+- Done: `int_match_facts`, one row per match: goals, margin, both teams scored, second-half
+  swing, comeback wins, shots, weaker side's shots on target, red cards, and the winner's
+  probability before kickoff (bookmaker margin removed). Two dbt unit tests on invented
+  matches, and a test that every staging match has its facts. Staging is now a table, so
+  the CSVs are read once per build (allowed by ADR 0005): dbt run 35 s -> 9 s.
+- Verified: `uv run poe transform` -> PASS=35; 9,652 rows, 9,652 distinct matches;
+  `uv run poe check` green (17 tests). The user approved the facts of 5 known matches:
+  Chelsea 4-3 Man United, Tottenham 3-4 Chelsea, Man City 3-2 Aston Villa, Man City 0-0
+  Arsenal, Mainz 3-4 Bayern Munich.
+- Next: T2.2 define the fun score (ADR 0004). Starting point: total goals, closeness, the
+  weaker side's shots on target and the second-half swing. A rough average of these agreed
+  0.75 (Spearman, 95% 0.57 to 0.87) with the user's own labels on 42 matches.
+- Issues / open questions: no goal minutes, so late goals and lead changes within a half
+  are invisible (Chelsea 4-3 Man United was won in added time). Possible improvement in the
+  Backlog: API-Football. Union Berlin v Bochum 2024/25 (awarded) has empty facts: T2.2 must
+  exclude it. In two matches the source gives more shots on target than shots.
+
+## 2026-12-27 - FotMob tried, then put on hold; data refreshed
+- Done: `poe ingest` saved the second 2026/27 snapshots. FotMob was planned as a second
+  source for match detail (ADR 0006), then put on hold: its endpoint now blocks scripts
+  with an anti-bot check, which we do not try to get around. The ingestion code is not
+  merged; it is in the local git stash "T1.5 FotMob ingestion, on hold".
+- Verified: staging equals the latest snapshot in all 30 league seasons (9,652 matches), so
+  the latest-snapshot filter of T1.3 now works on real data.
+- Next: T2.1.
+- Issues / open questions: resume FotMob only with an access method it approves.
+
 ## 2026-10-26 - T1.4 dbt in CI
 - Done: (written hands-on by the user) CI now runs the pipeline on a small fixture:
   `tests/fixtures/football_data/2526/{E0,SP1}.csv` (header + 5 real matches each, BOM
