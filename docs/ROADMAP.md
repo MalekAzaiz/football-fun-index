@@ -48,7 +48,7 @@ Goal: five complete seasons plus the current one of big-5 match results, stats a
 ## Phase 2 - The label: how fun *was* a match?
 Goal: a `fun_score` per past match that a football fan agrees with.
 
-- [ ] **T2.1 Match facts.** `int_match_facts`: per match, derived facts used by the label,
+- [x] **T2.1 Match facts.** `int_match_facts`: per match, derived facts used by the label,
   e.g. total goals, goal margin, both teams scored, half-time to full-time swing
   (comeback, lead change), total shots and shots on target, red cards, upset vs
   pre-match odds.
@@ -114,4 +114,6 @@ chosen in T6.1.
   momentum to the label. Candidate: FotMob, **on hold** since 2026-12-27 because its
   endpoint blocks scripts (ADR 0006). Resume only with an access method approved by FotMob,
   and with its written reply stored in `docs/`.
+- Goal minutes from API-Football (free plan, 100 requests/day), to add late goals and lead
+  changes to the label. To check first: seasons covered, matches per request, terms.
 - External validation of the label (post-match discussion volume, ratings).

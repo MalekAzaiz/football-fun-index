@@ -1,0 +1,101 @@
+models:
+  - name: int_match_facts
+    description: >
+      One row per match with the facts used to build the fun score. Known after the match,
+      so never a feature of that same match. Blind spot: the source has no goal minutes, so
+      late goals and lead changes within a half are invisible. Two matches have gaps:
+      Union Berlin v Bochum 2024/25 (awarded: no half-time score, no stats) and Torino v
+      Fiorentina 2021/22 (no odds).
+    columns:
+      - name: match_id
+        description: Key of the match, from stg_football_data__matches.
+        data_tests:
+          - unique
+          - not_null
+      - name: match_label
+        description: Readable name of the match.
+        data_tests: [not_null]
+      - name: season_code
+        description: Season code from the source, e.g. "2526".
+        data_tests: [not_null]
+      - name: league_code
+        description: football-data.co.uk league code.
+        data_tests: [not_null]
+      - name: match_date
+        description: Match date.
+        data_tests: [not_null]
+      - name: total_goals
+        description: Goals scored by both teams.
+        data_tests: [not_null]
+      - name: goal_margin
+        description: Final goal difference, 0 for a draw.
+        data_tests: [not_null]
+      - name: weaker_side_goals
+        description: Goals of the team that scored fewer.
+        data_tests: [not_null]
+      - name: both_teams_scored
+        description: True if both teams scored.
+        data_tests: [not_null]
+      - name: second_half_goals
+        description: Goals scored after half-time.
+      - name: second_half_swing
+        description: >
+          How far the goal difference moved after half-time. 3-0 at half-time then 3-4 is a
+          swing of 4.
+      - name: result_changed_after_half_time
+        description: True if the half-time result (win, draw, loss) was not the final one.
+      - name: is_comeback_win
+        description: True if the winner was losing at half-time.
+      - name: total_shots
+        description: Shots of both teams.
+      - name: total_shots_on_target
+        description: >
+          Shots on target of both teams. In two matches the source gives a team more shots
+          on target than shots; kept as published.
+      - name: weaker_side_shots_on_target
+        description: Shots on target of the team that had fewer. High means both teams attacked.
+      - name: total_red_cards
+        description: Red cards of both teams.
+      - name: winner_pre_match_probability
+        description: >
+          Probability of the winner winning, from the market-average odds before kickoff,
+          bookmaker margin removed. Low means an upset. Null for a draw.
+
+unit_tests:
+  - name: match_facts_second_half
+    description: Comebacks, swings and changed results come from half-time v full-time.
+    model: int_match_facts
+    given:
+      - input: ref('stg_football_data__matches')
+        rows:
+          - {match_id: home comeback, home_goals_half_time: 0, away_goals_half_time: 2, half_time_result: A, home_goals: 3, away_goals: 2, full_time_result: H}
+          - {match_id: away comeback, home_goals_half_time: 3, away_goals_half_time: 0, half_time_result: H, home_goals: 3, away_goals: 4, full_time_result: A}
+          - {match_id: late equaliser, home_goals_half_time: 1, away_goals_half_time: 0, half_time_result: H, home_goals: 1, away_goals: 1, full_time_result: D}
+          - {match_id: nothing moved, home_goals_half_time: 0, away_goals_half_time: 0, half_time_result: D, home_goals: 0, away_goals: 0, full_time_result: D}
+          - {match_id: no half-time score, home_goals_half_time: null, away_goals_half_time: null, half_time_result: null, home_goals: 0, away_goals: 2, full_time_result: A}
+    expect:
+      rows:
+        - {match_id: home comeback, total_goals: 5, goal_margin: 1, weaker_side_goals: 2, both_teams_scored: true, second_half_goals: 3, second_half_swing: 3, result_changed_after_half_time: true, is_comeback_win: true}
+        - {match_id: away comeback, total_goals: 7, goal_margin: 1, weaker_side_goals: 3, both_teams_scored: true, second_half_goals: 4, second_half_swing: 4, result_changed_after_half_time: true, is_comeback_win: true}
+        - {match_id: late equaliser, total_goals: 2, goal_margin: 0, weaker_side_goals: 1, both_teams_scored: true, second_half_goals: 1, second_half_swing: 1, result_changed_after_half_time: true, is_comeback_win: false}
+        - {match_id: nothing moved, total_goals: 0, goal_margin: 0, weaker_side_goals: 0, both_teams_scored: false, second_half_goals: 0, second_half_swing: 0, result_changed_after_half_time: false, is_comeback_win: false}
+        - {match_id: no half-time score, total_goals: 2, goal_margin: 2, weaker_side_goals: 0, both_teams_scored: false, second_half_goals: null, second_half_swing: null, result_changed_after_half_time: null, is_comeback_win: null}
+
+  - name: match_facts_surprise
+    description: The winner's probability has the bookmaker margin removed; draws have none.
+    model: int_match_facts
+    given:
+      - input: ref('stg_football_data__matches')
+        rows:
+          # 1/1 + 1/2 + 1/2 = 2, so every probability is halved. Unrealistic odds on
+          # purpose: these fractions are exact, so the comparison needs no rounding.
+          - {match_id: favourite won, full_time_result: H, odds_home_win: 1.0, odds_draw: 2.0, odds_away_win: 2.0}
+          - {match_id: outsider won, full_time_result: A, odds_home_win: 1.0, odds_draw: 2.0, odds_away_win: 2.0}
+          - {match_id: draw, full_time_result: D, odds_home_win: 1.0, odds_draw: 2.0, odds_away_win: 2.0}
+          - {match_id: no odds, full_time_result: H, odds_home_win: null, odds_draw: null, odds_away_win: null}
+    expect:
+      rows:
+        - {match_id: favourite won, winner_pre_match_probability: 0.5}
+        - {match_id: outsider won, winner_pre_match_probability: 0.25}
+        - {match_id: draw, winner_pre_match_probability: null}
+        - {match_id: no odds, winner_pre_match_probability: null}

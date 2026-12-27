@@ -16,7 +16,8 @@ here. To run other dbt commands, `cd transform` first, e.g.
 `uv run dbt show --inline "select count(*) from {{ source('football_data', 'matches') }}"`.
 
 ## How it is set up (ADR 0005)
-- `dbt_project.yml` - what to build. Models are views by default.
+- `dbt_project.yml` - what to build. Models are views by default; staging models are
+  tables, so the raw CSVs are read once per build instead of once per test.
 - `profiles.yml` - where to build it: target `dev` writes to `../data/warehouse.duckdb`.
   The profile is in the repo because it holds no secrets; a fresh clone works as is.
 - `models/staging/sources.yml` - the raw input. The source `football_data.matches` is a
