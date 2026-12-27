@@ -52,3 +52,7 @@ only when the file changed (ADR 0003). Volume: 30 CSVs.
 [ADR 0006](0006-fotmob-second-source.md) added FotMob for match detail, but its endpoint
 blocks scripts. This decision still applies: football-data.co.uk is the only historical
 source.
+
+## Update 2026-12-27: fun score defined
+[ADR 0004](0004-fun-score-definition.md) defines the score. It leaves out the cards and
+upsets listed above.

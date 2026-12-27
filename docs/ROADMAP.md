@@ -53,7 +53,7 @@ Goal: a `fun_score` per past match that a football fan agrees with.
   (comeback, lead change), total shots and shots on target, red cards, upset vs
   pre-match odds.
   *Done when:* spot-checking 5 known matches gives the facts a fan would expect.
-- [ ] **T2.2 Define the fun score.** ADR `0004-fun-score-definition.md`: components,
+- [x] **T2.2 Define the fun score.** ADR `0004-fun-score-definition.md`: components,
   normalisation, weights, and why; known blind spots of a score built from match totals
   (no minute of goals).
   *Done when:* the user approves the ADR.

@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-27 - T2.2 Define the fun score
+- Done: ADR 0004. Fun score v1 = average of Action, Thriller, Twists and Openness (25%
+  each), as a percentile against seasons 2021/22 to 2025/26, limited to 50 when the match
+  was decided at half-time and stayed so. The categories come from published research on
+  suspense and surprise, and from the user's view as a fan.
+- Verified: the user approved the ADR, including the wild matches the limit holds back
+  (M'gladbach 4-6 Frankfurt: 100 -> 50). The review agent recomputed the score from the ADR
+  text alone and found the same examples and counts (8,907 reference matches, 377 limited).
+  Agreement with the user's 42 labels: 0.80 (Spearman, 95% 0.64 to 0.89), against 0.54 for
+  total goals. `uv run poe check` green.
+- Next: T2.3 build `fct_match_fun_score`. It first adds the half-time lead, the final margin
+  from the leader's side, the Twists measure and the leader's pre-match probability to
+  `int_match_facts`, and updates the README (cards and upsets are not in the score).
+- Issues / open questions: 0.80 is optimistic, about 20 formulas were compared on the same
+  42 labels. New labels are needed for a fair check. Since 2026/27 the source also has xG
+  (`HxG`, `AxG`), not used yet.
+
 ## 2026-12-27 - T2.1 Match facts
 - Done: `int_match_facts`, one row per match: goals, margin, both teams scored, second-half
   swing, comeback wins, shots, weaker side's shots on target, red cards, and the winner's
