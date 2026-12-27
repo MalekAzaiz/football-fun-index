@@ -85,7 +85,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   `ml/features.py`.
 - [ ] **T4.2 FastAPI.** `GET /predict/{match_id}`, `GET /upcoming` (ranked by predicted
   fun), pydantic schemas, tests with TestClient.
-- [ ] **T4.3 Streamlit dashboard, past matches.** Most fun matches ranked, find a match, its
+- [x] **T4.3 Streamlit dashboard, past matches.** Most fun matches ranked, find a match, its
   score per category and why. football-data.co.uk credited. Built before Phase 3, because
   it only needs the fun score.
   *Done when:* the user finds Tottenham 3-4 Chelsea (2024/25) and Levante 2-4 Barcelona

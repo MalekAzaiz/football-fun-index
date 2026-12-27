@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-27 - T4.3 Dashboard for past matches
+- Done: Streamlit app with two pages, "Most fun matches" (filters, sortable table, one bar
+  per category) and "Find a match", plus "why this score" in words. dbt prepares one table
+  for it, `fct_match_dashboard`. New dependency `streamlit`, new command
+  `uv run poe dashboard`. Built before Phase 3 because it only needs the fun score; upcoming
+  matches became T4.6. Design and plan are in `docs/superpowers/`.
+- Verified: `uv run poe check` green (59 tests); `uv run poe transform` -> PASS=79, also with
+  the app open. In a real browser: sorting, clicking a row, filters. A review agent found
+  two problems, both fixed with a test. The user tried the app and approved it.
+- Next: Phase 3, T3.1 team-name mapping.
+- Issues / open questions: open details can switch match after a data refresh; a damaged
+  database shows "being updated"; clicking a row has no automatic test; the link to ADR 0004
+  works for visitors only once the repo is public and pushed.
+
 ## 2026-12-27 - T2.3 Fun score model
 - Done: `fct_match_fun_score` (table): four category scores, the fun score, the score before
   the limit, whether the limit applied, and the version. The percentile formula is a macro
