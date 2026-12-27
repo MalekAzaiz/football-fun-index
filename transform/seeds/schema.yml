@@ -1,0 +1,22 @@
+seeds:
+  - name: team_names
+    description: >
+      Official name of each team, for every spelling used by a source. Usual English names,
+      without accents so that they are easy to search. A new source or a promoted club adds
+      rows.
+    config:
+      column_types: {source: varchar, source_team_name: varchar, team_name: varchar}
+    columns:
+      - name: source
+        description: Data source that uses this spelling.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['football_data']
+      - name: source_team_name
+        description: The team as spelled by the source.
+        data_tests: [not_null]
+      - name: team_name
+        description: The official name, the same for every source.
+        data_tests: [not_null]

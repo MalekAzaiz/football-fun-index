@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-27 - T3.1 Team-name mapping
+- Done: seed `team_names` (138 teams): one official name per spelling and per source, without
+  accents so that names are easy to search. `fct_match_dashboard` shows the official names;
+  staging keeps the source's spelling, because match ids are built from it.
+- Verified: `uv run poe transform` -> PASS=86, `uv run poe check` green (59 tests). On copies
+  of the project, a missing club and two clubs with the same name both stop the build. All
+  9,651 scores and match ids are unchanged. The user checked the names.
+- Next: T3.2 team form features.
+- Issues / open questions: the source's names were already consistent, so this mainly
+  prepares for T4.1, where another source may add its own spellings. `docs/fun-score.md`
+  still uses the source's spelling.
+
 ## 2026-12-27 - T4.3 Dashboard for past matches
 - Done: Streamlit app with two pages, "Most fun matches" (filters, sortable table, one bar
   per category) and "Find a match", plus "why this score" in words. dbt prepares one table

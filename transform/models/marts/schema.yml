@@ -81,10 +81,10 @@ models:
         description: 'Match date.'
         data_tests: [not_null]
       - name: home_team
-        description: 'Home team.'
+        description: 'Home team, official name.'
         data_tests: [not_null]
       - name: away_team
-        description: 'Away team.'
+        description: 'Away team, official name.'
         data_tests: [not_null]
       - name: match_name
         description: 'Teams and final score, e.g. "Tottenham 3-4 Chelsea".'
@@ -172,7 +172,9 @@ unit_tests:
         - {match_id: gap closed, action_score: 100.0, thriller_score: 62.5, fun_score: 100.0, is_limited: false}
 
   - name: dashboard_names_teams
-    description: The half-time leader and the winner are the right teams, for both sides.
+    description: >
+      The half-time leader and the winner are the right teams, for both sides, with their
+      official names.
     model: fct_match_dashboard
     given:
       - input: ref('fct_match_fun_score')
@@ -190,8 +192,12 @@ unit_tests:
           - {match_id: home led and lost, home_team: A, away_team: B, home_goals_half_time: 2, away_goals_half_time: 1, half_time_result: H, home_goals: 3, away_goals: 4, full_time_result: A}
           - {match_id: away led and won, home_team: A, away_team: B, home_goals_half_time: 0, away_goals_half_time: 2, half_time_result: A, home_goals: 2, away_goals: 4, full_time_result: A}
           - {match_id: always level, home_team: A, away_team: B, home_goals_half_time: 0, away_goals_half_time: 0, half_time_result: D, home_goals: 1, away_goals: 1, full_time_result: D}
+      - input: ref('team_names')
+        rows:
+          - {source: football_data, source_team_name: A, team_name: Team A}
+          - {source: football_data, source_team_name: B, team_name: Team B}
     expect:
       rows:
-        - {match_id: home led and lost, match_name: A 3-4 B, half_time_score: 2-1, half_time_leader: A, winner: B}
-        - {match_id: away led and won, match_name: A 2-4 B, half_time_score: 0-2, half_time_leader: B, winner: B}
-        - {match_id: always level, match_name: A 1-1 B, half_time_score: 0-0, half_time_leader: null, winner: null}
+        - {match_id: home led and lost, match_name: Team A 3-4 Team B, half_time_score: 2-1, half_time_leader: Team A, winner: Team B}
+        - {match_id: away led and won, match_name: Team A 2-4 Team B, half_time_score: 0-2, half_time_leader: Team B, winner: Team B}
+        - {match_id: always level, match_name: Team A 1-1 Team B, half_time_score: 0-0, half_time_leader: null, winner: null}
