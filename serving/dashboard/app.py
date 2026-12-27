@@ -65,7 +65,11 @@ def most_fun_page() -> None:
         "Season", _seasons(matches), index=None, placeholder="All seasons"
     )
     team = team_box.selectbox(
-        "Team", _teams(filter_matches(matches, league)), index=None, placeholder="All teams"
+        "Team",
+        _teams(filter_matches(matches, league)),
+        index=None,
+        placeholder="All teams",
+        key="ranking_team",  # keeps the team when the league changes its options
     )
 
     found = rank_by_fun(filter_matches(matches, league, season, team))
@@ -96,7 +100,12 @@ def find_match_page() -> None:
         disabled=team is None,
     )
     season = season_box.selectbox(
-        "Season", _seasons(of_team), index=None, placeholder="All seasons", disabled=team is None
+        "Season",
+        _seasons(of_team),
+        index=None,
+        placeholder="All seasons",
+        disabled=team is None,
+        key="find_season",  # keeps the season when the team changes its options
     )
 
     found = filter_matches(of_team, season=season, opponent=opponent)

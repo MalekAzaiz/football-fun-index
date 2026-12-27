@@ -60,6 +60,16 @@ def test_limited_score() -> None:
     )
 
 
+def test_comeback_that_fell_short() -> None:
+    union_bochum = match(
+        half_time_leader="Bochum",
+        half_time_lead=3,
+        half_time_leader_final_margin=1,
+        winner="Bochum",
+    )
+    assert "Bochum led by 3 at half-time but won by only 1." in explain_score(union_bochum)
+
+
 def test_leader_was_caught() -> None:
     caught = match(half_time_leader="A", half_time_lead=2, half_time_leader_final_margin=0)
     assert "A led at half-time but the match ended level." in explain_score(caught)

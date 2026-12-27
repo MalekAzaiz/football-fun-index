@@ -44,9 +44,9 @@ four categories as bars with their numbers, and "why this score".
 | Chances | "The team with fewer shots on target had 5." |
 | Limit, only if it lowered the score | "Barcelona led by 2 at half-time and won by 2, so the score is limited to 50 (86 without the limit)." |
 
-The story has five cases: the half-time leader won, drew or lost; level at half-time, then a
-winner; level at half-time and at the end. The text never says what happened in between: the
-source only has the half-time and final scores.
+The story has six cases: the half-time leader won, won by less than its half-time lead, drew
+or lost; level at half-time, then a winner; level at half-time and at the end. The text
+never says what happened in between: the source only has the half-time and final scores.
 
 Every page credits football-data.co.uk and links to how the score is defined.
 

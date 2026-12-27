@@ -30,6 +30,11 @@ def _story(match: Mapping[str, Any]) -> str:
             return f"Level at half-time, then {match['winner']} won."
         return "Level at half-time and at the end."
     leader, margin = match["half_time_leader"], match["half_time_leader_final_margin"]
+    if 0 < margin < match["half_time_lead"]:
+        return (
+            f"{leader} led by {int(match['half_time_lead'])} at half-time "
+            f"but won by only {int(margin)}."
+        )
     if margin > 0:
         return f"{leader} led at half-time and won."
     if margin == 0:

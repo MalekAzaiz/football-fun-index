@@ -71,6 +71,32 @@ def test_ranking_restarts_within_the_filters() -> None:
     assert list(table["rank"]) == [1, 2, 3]
 
 
+def selected(app: AppTest, label: str) -> str | None:
+    return next(box for box in app.selectbox if box.label == label).value
+
+
+def test_choosing_a_league_keeps_the_team() -> None:
+    app = choose(open_app(), "Team", "Barcelona")
+    app = choose(app, "League", "La Liga")
+    assert selected(app, "Team") == "Barcelona"
+    assert len(app.dataframe[0].value) == 2
+
+
+def test_choosing_another_league_drops_a_team_that_is_not_in_it() -> None:
+    app = choose(open_app(), "Team", "Barcelona")
+    app = choose(app, "League", "Premier League")
+    assert not app.exception
+    assert selected(app, "Team") is None
+    assert len(app.dataframe[0].value) == 3
+
+
+def test_changing_the_team_keeps_the_season() -> None:
+    app = choose(open_find_match(), "Team", "Chelsea")
+    app = choose(app, "Season", "2025/26")
+    app = choose(app, "Team", "Sevilla")
+    assert selected(app, "Season") == "2025/26"
+
+
 def test_filters_without_any_match() -> None:
     app = choose(open_app(), "Season", "2024/25")
     app = choose(app, "Team", "Sevilla")
