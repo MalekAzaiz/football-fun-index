@@ -36,7 +36,7 @@ models:
       - name: kickoff_time_uk
         description: Kick-off time, UK time (as given by the source).
       - name: home_team
-        description: Home team name as spelled by football-data.co.uk (not yet canonical, see T3.1).
+        description: Home team name as spelled by football-data.co.uk. Official names are in team_names.
         data_tests: [not_null]
       - name: away_team
         description: Away team name as spelled by football-data.co.uk.

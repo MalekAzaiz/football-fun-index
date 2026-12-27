@@ -26,5 +26,7 @@ here. To run other dbt commands, `cd transform` first, e.g.
   is copied, the raw files stay the single source of truth. All columns are text and a
   `filename` column holds the season, league and snapshot; staging types them and keeps
   only the latest snapshot.
+- `seeds/team_names.csv` - the official name of each team, for every spelling a source uses.
+  When a club is new, the build fails and names it: add its row, then rebuild.
 
 The database file is gitignored: it is rebuilt from the raw files by `poe transform`.
