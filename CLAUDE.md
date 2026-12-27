@@ -74,12 +74,10 @@ list it here.
 ## Data sources and legal
 - Scope: European big 5 leagues, seasons 2021/22 to 2026/27, the current one still
   being played (ADR 0002).
-- football-data.co.uk: the base source (results, match stats, pre-match odds), one
+- football-data.co.uk: the historical source (results, match stats, pre-match odds), one
   CSV per league and season; credit it in the README and dashboard.
-- FotMob: match detail (goal minutes, xG, momentum) from 2023/24 on, used with FotMob's
-  agreement (ADR 0006). Raw FotMob data never enters git, tests and CI use invented files,
-  and nothing based on it goes public until the written reply is in `docs/`. Credit it too.
 - API-Football free tier (about 100 requests/day): upcoming fixtures and live events only.
+- FotMob is on hold (ADR 0006): do not use its data, and never commit any of it.
 - StatsBomb Open Data was dropped: only 2015/16 is complete for the big 5 (ADR 0002).
 - Do not scrape sites whose terms forbid it. Be polite: cache, retry with backoff, small
   delays.

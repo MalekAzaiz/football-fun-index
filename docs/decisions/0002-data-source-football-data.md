@@ -48,6 +48,7 @@ matches need team form from recent matches, so the history must include them. Th
 season is in `OPEN_SEASONS`: it is re-downloaded on every run and a new snapshot is saved
 only when the file changed (ADR 0003). Volume: 30 CSVs.
 
-## Update 2026-12-27: second source added
-[ADR 0006](0006-fotmob-second-source.md) adds FotMob for match detail:
-football-data.co.uk stays the base but is no longer the only historical source.
+## Update 2026-12-27: FotMob tried, then put on hold
+[ADR 0006](0006-fotmob-second-source.md) added FotMob for match detail, but its endpoint
+blocks scripts. This decision still applies: football-data.co.uk is the only historical
+source.

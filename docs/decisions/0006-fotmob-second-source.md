@@ -1,7 +1,7 @@
 # 0006 - Add FotMob as a second source for match detail
 
 - Date: 2026-12-27
-- Status: accepted
+- Status: on hold since 2026-12-27 (see the update at the end); ADR 0002 applies unchanged
 - Amends: [ADR 0002](0002-data-source-football-data.md) (football-data.co.uk is no longer
   the only historical source)
 
@@ -89,3 +89,10 @@ FotMob is added as a second source, for match detail only.
 - **Fetch 2021/22 and 2022/23 too:** about 3,650 more downloads, with unchecked coverage.
 - **Two scores, simple and rich:** more to build, test and explain, for older matches that
   matter least.
+
+## Update 2026-12-27: on hold
+FotMob's endpoint now answers scripts with HTTP 403 and the code `TURNSTILE_SILENT`, an
+anti-bot check. We do not try to get around it. Without new matches the scores would stop
+at 2026-10-12, so the owner put this source on hold. football-data.co.uk is again the only
+historical source, and the fun score is built from match totals (ADR 0002). We resume if
+FotMob gives us an approved way to access the data.
