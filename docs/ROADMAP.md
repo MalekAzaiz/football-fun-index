@@ -85,12 +85,19 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   `ml/features.py`.
 - [ ] **T4.2 FastAPI.** `GET /predict/{match_id}`, `GET /upcoming` (ranked by predicted
   fun), pydantic schemas, tests with TestClient.
-- [ ] **T4.3 Streamlit dashboard.** Upcoming matches ranked + past matches' fun scores
-  and their components. football-data.co.uk credited.
+- [ ] **T4.3 Streamlit dashboard, past matches.** Most fun matches ranked, find a match, its
+  score per category and why. football-data.co.uk credited. Built before Phase 3, because
+  it only needs the fun score.
+  *Done when:* the user finds Tottenham 3-4 Chelsea (2024/25) and Levante 2-4 Barcelona
+  (2026/27), agrees with their explanations, and can list the most fun matches of a chosen
+  league and season.
 - [ ] **T4.4 Docker.** Dockerfile(s) + `docker-compose.yml` (API, dashboard, MLflow).
   *Done when:* `docker compose up` on a clean clone shows predictions.
 - [ ] **T4.5 README for recruiters.** Architecture diagram, how fun is defined, results
   vs baseline, screenshots/GIF, "built with Claude Code". Then publish the repo.
+
+- [ ] **T4.6 Upcoming matches in the dashboard.** A page ranking the next fixtures by
+  predicted fun. Needs T4.1 and T4.2; do it before T4.4.
 
 ## Phase 5 - Orchestration and cloud
 - [ ] **T5.1 Airflow.** DAGs `daily_ingest` and `weekly_retrain` (docker-compose).
@@ -116,4 +123,6 @@ chosen in T6.1.
   and with its written reply stored in `docs/`.
 - Goal minutes from API-Football (free plan, 100 requests/day), to add late goals and lead
   changes to the label. To check first: seasons covered, matches per request, terms.
+- Blind labelling page in the dashboard: show a match without its score, ask how fun it was,
+  then show the score. It would give new labels to test the fun score fairly.
 - External validation of the label (post-match discussion volume, ratings).
