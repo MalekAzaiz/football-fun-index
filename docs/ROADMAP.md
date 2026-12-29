@@ -73,7 +73,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
 - [x] **T3.3 `ml_training_set`.** One row per match: pre-match features (form, pre-match
   odds) + `fun_score`.
   *Done when:* dbt build green, no nulls in the label.
-- [ ] **T3.4 Baseline and model.** `ml/train.py`: time-based split (train on earlier
+- [x] **T3.4 Baseline and model.** `ml/train.py`: time-based split (train on earlier
   seasons, test on the latest one), baseline = mean fun score, then a gradient-boosting
   model; runs logged to local MLflow. Poe task `train`.
   *Done when:* test-set metric (MAE) beats the baseline, logged in MLflow, ADR on the
