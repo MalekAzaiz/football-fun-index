@@ -18,3 +18,7 @@ models:
 vars:
   # Frozen (ADR 0004): changing this list moves every score, so it needs a new version.
   fun_score_reference_seasons: ['2122', '2223', '2324', '2425', '2526']
+  # Team form: average over this many previous matches.
+  form_window_matches: 5
+  # A longer break means at least a season in another division: form starts again.
+  form_restart_days: 200

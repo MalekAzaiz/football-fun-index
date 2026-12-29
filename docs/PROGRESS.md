@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-29 - T3.2 Team form features
+- Done: `int_team_form`, one row per match and team: averages over the team's last 5 matches
+  (goals and shots on target, for and against, and fun score). The window stops at the match
+  before. Form starts again after a break of more than 200 days (a club back from another
+  division), and awarded matches are ignored. Both numbers are dbt variables.
+- Verified: `uv run poe transform` -> PASS=97, `uv run poe check` green (59 tests); the same
+  build passes on the CI fixture. With a leak added on purpose in a copy, the leak test
+  fails. An independent Python script finds the same values for all 19,304 rows.
+- Next: T3.3 `ml_training_set`.
+- Issues / open questions: 167 rows have no earlier match, so no form. Each feature alone is
+  only weakly linked to the fun score (correlation around 0.1 or less): expect modest
+  predictions. Windows of 10 or 20 matches looked slightly better than 5; to compare once a
+  model exists.
+
 ## 2026-12-27 - T3.1 Team-name mapping
 - Done: seed `team_names` (138 teams): one official name per spelling and per source, without
   accents so that names are easy to search. `fct_match_dashboard` shows the official names;
