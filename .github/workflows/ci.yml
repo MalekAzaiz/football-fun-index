@@ -17,7 +17,8 @@ jobs:
         run: uv run poe check
       - name: Serve the fixture in the background
         run: |
-          uv run python -m http.server 8000 --directory tests/fixtures/football_data &
+          # not `uv run`: it would hold the uv cache lock until the end of the job
+          .venv/bin/python -m http.server 8000 --directory tests/fixtures/football_data &
           sleep 1
       - name: Ingest from the fixture
         env:
