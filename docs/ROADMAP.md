@@ -70,7 +70,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
 - [x] **T3.2 Team form features.** `int_team_form`: rolling stats per team computed only
   from matches **before** each kickoff.
   *Done when:* a dbt test proves no feature uses a match on or after its kickoff date.
-- [ ] **T3.3 `ml_training_set`.** One row per match: pre-match features (form, pre-match
+- [x] **T3.3 `ml_training_set`.** One row per match: pre-match features (form, pre-match
   odds) + `fun_score`.
   *Done when:* dbt build green, no nulls in the label.
 - [ ] **T3.4 Baseline and model.** `ml/train.py`: time-based split (train on earlier

@@ -14,7 +14,6 @@
 - Branch `task/T4.3-dashboard`. Never push. Merge only with the user's OK. The user's untracked `.vscode/` and `ingestion/statsbomb.py` are never added: name files in `git add`.
 - Only new dependency: `streamlit`. Joins live in dbt, not in pandas.
 - Type hints, docstrings on public functions, `pathlib`; `uv run poe check` green before each commit.
-- Commit messages end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
 - The text never says what happened between half-time and full-time.
 - Every page credits football-data.co.uk and links to ADR 0004.
 
