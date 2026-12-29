@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-29 - T3.4 Baseline and model
+- Done: the `ml/` layer: features, season splits, models, evaluation, and `ml/train.py` with
+  the poe task `train`. Models are compared on three validation seasons; `--final` opens the
+  test season 2025/26. Runs are logged to a local MLflow in `data/mlflow/`. New dependencies:
+  `scikit-learn`, `mlflow`. ADR 0007, written before the test, sets the rules.
+- Verified: `uv run poe train --final`, run once -> on 2025/26 the chosen boosting has an MAE
+  of 24.33, the baseline 24.37; both runs are in MLflow. Lint, format check and 86 tests
+  green.
+- Next: Phase 4, T4.1 upcoming fixtures.
+- Issues / open questions: the gain is tiny (0.04 point, 95% interval -0.17 to 0.25), so it
+  could be luck. The linear model did better than boosting in four of five seasons: choose
+  the model to serve in Phase 4 (ADR 0007). No model is saved for predictions yet. Do not
+  tune again on 2025/26.
+
 ## 2026-12-29 - T3.3 `ml_training_set`
 - Done: `ml_training_set`, one row per match with a fun score: pre-match odds as
   probabilities (bookmaker margin removed), form of both teams, and the label `fun_score`.
