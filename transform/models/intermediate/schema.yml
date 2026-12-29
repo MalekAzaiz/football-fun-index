@@ -76,6 +76,46 @@ models:
           Probability of the winner winning, from the market-average odds before kickoff,
           bookmaker margin removed. Low means an upset. Null for a draw.
 
+  - name: int_team_form
+    description: >
+      Form of each team just before each match: averages over its last 5 matches, across
+      seasons. One row per match and team. Uses only earlier matches, so it is safe as a
+      pre-match feature. Form starts again after a break of more than 200 days, when a club
+      returns from another division. An awarded match (no shots, no fun score) is ignored.
+    columns:
+      - name: match_id
+        description: The match about to be played.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_football_data__matches')
+                field: match_id
+      - name: team
+        description: Official name of the team.
+        data_tests: [not_null]
+      - name: is_home
+        description: True if the team plays this match at home.
+        data_tests: [not_null]
+      - name: match_date
+        description: Date of the match about to be played.
+        data_tests: [not_null]
+      - name: form_matches
+        description: Number of matches behind the averages, from 0 to 5.
+        data_tests: [not_null]
+      - name: last_form_match_date
+        description: Date of the latest match used. Always before match_date. Null if none.
+      - name: avg_goals_scored
+        description: Average goals scored. Null if form_matches is 0, like every average.
+      - name: avg_goals_conceded
+        description: Average goals conceded.
+      - name: avg_shots_on_target_for
+        description: Average shots on target of the team.
+      - name: avg_shots_on_target_against
+        description: Average shots on target of its opponents.
+      - name: avg_fun_score
+        description: Average fun score of its matches.
+
 unit_tests:
   - name: match_facts_second_half
     description: Comebacks, swings and changed results come from half-time v full-time.
@@ -141,3 +181,52 @@ unit_tests:
         - {match_id: outsider won, winner_pre_match_probability: 0.25}
         - {match_id: draw, winner_pre_match_probability: null}
         - {match_id: no odds, winner_pre_match_probability: null}
+
+  - name: team_form_uses_earlier_matches_only
+    description: >
+      Form over the last 2 matches. The 9-0 must not count for itself, only afterwards; the
+      form is empty after a year away; an awarded match is ignored.
+    model: int_team_form
+    overrides:
+      vars:
+        form_window_matches: 2
+    given:
+      - input: ref('stg_football_data__matches')
+        rows:
+          - {match_id: 1 first, match_date: '2025-08-01', home_team: A, away_team: B, home_goals: 1, away_goals: 0, home_shots_on_target: 4, away_shots_on_target: 2}
+          - {match_id: 2 second, match_date: '2025-08-08', home_team: B, away_team: A, home_goals: 2, away_goals: 2, home_shots_on_target: 6, away_shots_on_target: 8}
+          - {match_id: 3 huge score, match_date: '2025-08-15', home_team: A, away_team: B, home_goals: 9, away_goals: 0, home_shots_on_target: 20, away_shots_on_target: 0}
+          - {match_id: 4 after it, match_date: '2025-08-22', home_team: B, away_team: A, home_goals: 1, away_goals: 0, home_shots_on_target: 3, away_shots_on_target: 1}
+          - {match_id: 5 a year later, match_date: '2026-08-22', home_team: A, away_team: B, home_goals: 1, away_goals: 1, home_shots_on_target: 5, away_shots_on_target: 5}
+          - {match_id: 6 awarded, match_date: '2025-08-01', home_team: C, away_team: D, home_goals: 0, away_goals: 2, home_shots_on_target: null, away_shots_on_target: null}
+          - {match_id: 7 after awarded, match_date: '2025-08-08', home_team: C, away_team: D, home_goals: 1, away_goals: 1, home_shots_on_target: 3, away_shots_on_target: 3}
+      - input: ref('fct_match_fun_score')
+        rows:
+          - {match_id: 1 first, fun_score: 50.0}
+          - {match_id: 2 second, fun_score: 90.0}
+          - {match_id: 3 huge score, fun_score: 60.0}
+          - {match_id: 4 after it, fun_score: 10.0}
+          - {match_id: 5 a year later, fun_score: 40.0}
+          - {match_id: 7 after awarded, fun_score: 40.0}
+      - input: ref('team_names')
+        rows:
+          - {source: football_data, source_team_name: A, team_name: Team A}
+          - {source: football_data, source_team_name: B, team_name: Team B}
+          - {source: football_data, source_team_name: C, team_name: Team C}
+          - {source: football_data, source_team_name: D, team_name: Team D}
+    expect:
+      rows:
+        - {match_id: 1 first, team: Team A, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 1 first, team: Team B, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 2 second, team: Team A, form_matches: 1, last_form_match_date: '2025-08-01', avg_goals_scored: 1.0, avg_goals_conceded: 0.0, avg_shots_on_target_for: 4.0, avg_shots_on_target_against: 2.0, avg_fun_score: 50.0}
+        - {match_id: 2 second, team: Team B, form_matches: 1, last_form_match_date: '2025-08-01', avg_goals_scored: 0.0, avg_goals_conceded: 1.0, avg_shots_on_target_for: 2.0, avg_shots_on_target_against: 4.0, avg_fun_score: 50.0}
+        - {match_id: 3 huge score, team: Team A, form_matches: 2, last_form_match_date: '2025-08-08', avg_goals_scored: 1.5, avg_goals_conceded: 1.0, avg_shots_on_target_for: 6.0, avg_shots_on_target_against: 4.0, avg_fun_score: 70.0}
+        - {match_id: 3 huge score, team: Team B, form_matches: 2, last_form_match_date: '2025-08-08', avg_goals_scored: 1.0, avg_goals_conceded: 1.5, avg_shots_on_target_for: 4.0, avg_shots_on_target_against: 6.0, avg_fun_score: 70.0}
+        - {match_id: 4 after it, team: Team A, form_matches: 2, last_form_match_date: '2025-08-15', avg_goals_scored: 5.5, avg_goals_conceded: 1.0, avg_shots_on_target_for: 14.0, avg_shots_on_target_against: 3.0, avg_fun_score: 75.0}
+        - {match_id: 4 after it, team: Team B, form_matches: 2, last_form_match_date: '2025-08-15', avg_goals_scored: 1.0, avg_goals_conceded: 5.5, avg_shots_on_target_for: 3.0, avg_shots_on_target_against: 14.0, avg_fun_score: 75.0}
+        - {match_id: 5 a year later, team: Team A, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 5 a year later, team: Team B, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 6 awarded, team: Team C, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 6 awarded, team: Team D, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 7 after awarded, team: Team C, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 7 after awarded, team: Team D, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}

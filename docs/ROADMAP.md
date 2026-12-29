@@ -67,7 +67,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
 - [x] **T3.1 Team-name mapping.** dbt seed giving one canonical name per team, so the same
   club is one team across seasons and across sources (needed for upcoming fixtures).
   *Done when:* a dbt test proves every team in staging maps to exactly one canonical team.
-- [ ] **T3.2 Team form features.** `int_team_form`: rolling stats per team computed only
+- [x] **T3.2 Team form features.** `int_team_form`: rolling stats per team computed only
   from matches **before** each kickoff.
   *Done when:* a dbt test proves no feature uses a match on or after its kickoff date.
 - [ ] **T3.3 `ml_training_set`.** One row per match: pre-match features (form, pre-match
