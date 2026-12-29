@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-29 - T3.3 `ml_training_set`
+- Done: `ml_training_set`, one row per match with a fun score: pre-match odds as
+  probabilities (bookmaker margin removed), form of both teams, and the label `fun_score`.
+  Missing odds or form stay null, for the model to handle. Four tests: form stops before the
+  match, only approved columns are allowed, no scored match is lost, probabilities are valid.
+  Also removed the co-author lines from every commit message: commit ids changed, file
+  contents did not.
+- Verified: `uv run poe transform` -> PASS=112, `uv run poe check` green (59 tests). 9,651
+  rows, one per match, no null in the label.
+- Next: T3.4 baseline and model.
+- Issues / open questions: 1 match has no odds, 117 have at least one team without form. Fun
+  scores are ranked against 2021/22 to 2025/26 (ADR 0004), so the past scores of an early
+  match use a scale that includes later seasons: a small indirect leak, to discuss in T3.4.
+  How the partial season 2026/27 (744 matches) fits the time split is still open.
+
 ## 2026-12-29 - T3.2 Team form features
 - Done: `int_team_form`, one row per match and team: averages over the team's last 5 matches
   (goals and shots on target, for and against, and fun score). The window stops at the match
