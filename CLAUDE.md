@@ -62,6 +62,10 @@ ROADMAP task does, not before.
   `data/warehouse.duckdb` and runs the dbt tests
 - `uv run poe train` - compare the models on the validation seasons (ADR 0007). `--final`
   also opens the test season: only once the choices are made
+- `uv run poe fit` - train the served model on every played match and save it in the MLflow
+  registry in `data/mlflow/` (ADR 0009)
+- `uv run poe api` - prediction API on http://localhost:8000/docs; needs `transform` and
+  `fit`, restart it after a new `fit`
 - `uv run poe dashboard` - Streamlit app on past matches, reads `fct_match_dashboard`
   (env override `WAREHOUSE_PATH`, used by the tests)
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection

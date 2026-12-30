@@ -1,0 +1,62 @@
+"""Where runs and models are kept: a local MLflow, in a folder next to the warehouse."""
+
+from importlib.metadata import version
+from pathlib import Path
+
+import mlflow
+from sklearn.base import BaseEstimator
+
+EXPERIMENT = "fun-score"
+MODEL_NAME = "fun-score"
+# The version to serve. Moving this label to another version changes the model of the API.
+SERVED_ALIAS = "served"
+
+
+class ModelNotReady(Exception):
+    """No model has been saved yet."""
+
+
+def tracking_folder(warehouse: Path) -> Path:
+    """Return the MLflow folder that goes with a warehouse file."""
+    return warehouse.parent / "mlflow"
+
+
+def connect(folder: Path) -> None:
+    """Point MLflow to `folder`, and create the experiment the first time."""
+    folder.mkdir(parents=True, exist_ok=True)
+    mlflow.set_tracking_uri(f"sqlite:///{folder.as_posix()}/mlflow.db")
+    if mlflow.get_experiment_by_name(EXPERIMENT) is None:
+        mlflow.create_experiment(EXPERIMENT, artifact_location=(folder / "artifacts").as_uri())
+    mlflow.set_experiment(EXPERIMENT)
+
+
+def save_served_model(model: BaseEstimator, params: dict[str, object], folder: Path) -> str:
+    """Save `model` as a new version and serve it. Older versions are kept."""
+    connect(folder)
+    with mlflow.start_run(run_name="fit"):
+        mlflow.log_params(params)
+        info = mlflow.sklearn.log_model(
+            model,
+            name="model",
+            registered_model_name=MODEL_NAME,
+            # what loading needs; without this, MLflow lists every package of the project
+            pip_requirements=[
+                f"{name}=={version(name)}" for name in ("scikit-learn", "pandas", "skops")
+            ],
+            # the file format refuses types it does not know: this one is only a column type
+            skops_trusted_types=["numpy.dtype"],
+        )
+    saved = str(info.registered_model_version)
+    mlflow.MlflowClient().set_registered_model_alias(MODEL_NAME, SERVED_ALIAS, saved)
+    return saved
+
+
+def load_served_model(folder: Path) -> BaseEstimator:
+    """Load the version to serve."""
+    if not (folder / "mlflow.db").is_file():  # MLflow would create an empty database
+        raise ModelNotReady(f"no MLflow database in {folder}")
+    connect(folder)
+    try:
+        return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@{SERVED_ALIAS}")
+    except mlflow.MlflowException as error:
+        raise ModelNotReady(f"no model to serve in {folder}") from error

@@ -120,6 +120,9 @@ models:
       - name: league_code
         description: football-data.co.uk league code.
         data_tests: [not_null]
+      - name: league_name
+        description: League name, e.g. "Premier League".
+        data_tests: [not_null]
       - name: match_date
         description: Announced date.
         data_tests: [not_null]

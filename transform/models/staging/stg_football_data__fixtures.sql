@@ -43,6 +43,7 @@ final as (
         {{ football_data_match_label() }} as match_label,
         season_code,
         league_code,
+        {{ football_data_league_name() }} as league_name,
         match_date,
         cast(Time as time) as kickoff_time_uk,
         HomeTeam as home_team,
