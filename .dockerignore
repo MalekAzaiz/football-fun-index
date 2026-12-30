@@ -1,0 +1,15 @@
+# Nothing enters the image unless listed here: no data, no .env, no .venv.
+*
+!pyproject.toml
+!uv.lock
+!ingestion
+!ml
+!serving
+!transform
+!infra/docker
+
+**/__pycache__
+transform/target
+transform/logs
+transform/dbt_packages
+transform/.user.yml

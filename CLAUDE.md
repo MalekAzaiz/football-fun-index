@@ -69,6 +69,10 @@ ROADMAP task does, not before.
 - `uv run poe dashboard` - Streamlit app: past matches from the warehouse (env override
   `WAREHOUSE_PATH`, used by the tests), upcoming ones from the API, which must be running
   (ADR 0010; env override `API_URL`)
+- `docker compose up` - pipeline (ingest, transform, fit), then API, dashboard and MLflow on
+  ports 8000, 8501 and 5000 (ADR 0011). It has its own data volume, not the local `data/`.
+  After a code change, add `--build`. Stop it before a new `up`: a running API keeps its model.
+  Taken port: `API_PORT`, `DASHBOARD_PORT`, `MLFLOW_PORT`
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.

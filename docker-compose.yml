@@ -1,0 +1,51 @@
+# `docker compose up`: refresh the data and the model, then serve them.
+# The ports are open on this computer only. If one is taken, choose another in `.env` or in the
+# terminal, for example API_PORT=8010.
+name: football-fun-index
+
+x-app: &app
+  image: football-fun-index
+  volumes:
+    - data:/app/data
+
+services:
+  pipeline:
+    <<: *app
+    build: .  # the other services use the same image
+    command: sh pipeline.sh
+
+  api:
+    <<: *app
+    command: python -m uvicorn serving.api.main:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on: &after-pipeline
+      pipeline:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/docs')"]
+      start_period: 60s
+      start_interval: 2s
+
+  dashboard:
+    <<: *app
+    command: >-
+      python -m streamlit run serving/dashboard/app.py
+      --server.address 0.0.0.0 --server.port 8501 --server.headless true
+    environment:
+      API_URL: http://api:8000
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-8501}:8501"]
+    depends_on:
+      <<: *after-pipeline
+      api:
+        condition: service_healthy
+
+  mlflow:
+    <<: *app
+    command: >-
+      mlflow server --backend-store-uri sqlite:////app/data/mlflow/mlflow.db
+      --host 0.0.0.0 --port 5000 --workers 1
+    ports: ["127.0.0.1:${MLFLOW_PORT:-5000}:5000"]
+    depends_on: *after-pipeline
+
+volumes:
+  data:

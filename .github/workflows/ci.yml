@@ -6,6 +6,16 @@ on:
   pull_request:
 
 jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker compose build
+      - name: The image has what the services need
+        run: >-
+          docker run --rm football-fun-index
+          python -c "import ingestion.football_data, ml.fit, serving.api.main, serving.dashboard.app"
   check:
     runs-on: ubuntu-latest
     steps:
