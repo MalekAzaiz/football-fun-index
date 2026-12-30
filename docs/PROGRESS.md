@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-30 - T4.4 Docker
+- Done: `docker compose up` downloads the data, builds the tables, trains the model, then starts
+  the API, the dashboard and MLflow (ADR 0011). One image and one data volume for all of them,
+  separate from the local `data/`. The ports can be changed. A new CI job builds the image and
+  checks its imports. No new Python dependency.
+- Verified: on a clean clone with an empty volume, `docker compose up` -> dbt PASS=156, model
+  trained on 9,661 matches, and the dashboard shows the 7 matches of the evening in a real
+  browser. A second run downloads nothing twice. Without a connection, a refresh continues with
+  the data already there, and a first run stops with a clear message. Lint, format check and
+  122 tests green.
+- Next: T4.5 README for recruiters.
+- Issues / open questions: the new CI job runs for the first time after the push. The image is
+  about 2 GB. A running API keeps its model until it restarts. The refresh is still manual,
+  until Airflow (T5.1).
+
 ## 2026-12-30 - T4.6 Upcoming matches in the dashboard
 - Done: an "Upcoming matches" page ranks the next matches by predicted fun, asked from the API
   (ADR 0010). Every match, past or upcoming, now shows what was known before kickoff: the

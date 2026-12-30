@@ -33,6 +33,16 @@ infrastructure with Terraform, CI/CD with GitHub Actions. Design choices are rec
 [`docs/decisions/`](docs/decisions/).
 
 ## Quickstart
+With Docker, one command downloads the data, trains the model and starts everything:
+```bash
+docker compose up
+```
+The first run takes several minutes. Then open the dashboard on http://localhost:8501, the API on
+http://localhost:8000/docs and the MLflow runs on http://localhost:5000. To refresh the
+fixtures and the model, stop it with Ctrl+C and run it again. If a port is taken, set `API_PORT`,
+`DASHBOARD_PORT` or `MLFLOW_PORT`.
+
+Without Docker, step by step:
 ```bash
 uv sync
 uv run poe check       # lint + tests

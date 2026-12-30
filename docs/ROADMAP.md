@@ -97,7 +97,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   *Done when:* the user finds Tottenham 3-4 Chelsea (2024/25) and Levante 2-4 Barcelona
   (2026/27), agrees with their explanations, and can list the most fun matches of a chosen
   league and season.
-- [ ] **T4.4 Docker.** Dockerfile(s) + `docker-compose.yml` (API, dashboard, MLflow).
+- [x] **T4.4 Docker.** Dockerfile(s) + `docker-compose.yml` (API, dashboard, MLflow).
   *Done when:* `docker compose up` on a clean clone shows predictions.
 - [ ] **T4.5 README for recruiters.** Architecture diagram, how fun is defined, results
   vs baseline, screenshots/GIF, "built with Claude Code". Then publish the repo.
