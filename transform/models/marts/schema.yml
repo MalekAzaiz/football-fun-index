@@ -252,6 +252,31 @@ models:
       - name: away_avg_fun_score
         description: Average fun score in the last matches of the away team. Null without form.
 
+  - name: fct_upcoming_matches
+    description: >
+      One row per upcoming match with what the API shows about it. The features of the same
+      matches are in ml_upcoming_matches.
+    columns:
+      - name: match_id
+        description: Key of the match, from int_upcoming_matches.
+        data_tests:
+          - unique
+          - not_null
+      - name: league_name
+        description: Name of the league.
+        data_tests: [not_null]
+      - name: home_team
+        description: Home team, official name.
+        data_tests: [not_null]
+      - name: away_team
+        description: Away team, official name.
+        data_tests: [not_null]
+      - name: match_date
+        description: Announced date.
+        data_tests: [not_null]
+      - name: kickoff_time_uk
+        description: Announced kick-off time, UK time. Null if not known yet.
+
 unit_tests:
   - name: fun_score_percentiles_and_limit
     description: >

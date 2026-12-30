@@ -7,6 +7,7 @@ import pytest
 
 from ml import train
 from ml.models import BASELINE, BOOSTING_SETTINGS, LINEAR, MODEL_NAMES
+from ml.tracking import EXPERIMENT
 
 
 def test_validation_finds_the_signal(matches: pd.DataFrame) -> None:
@@ -43,7 +44,7 @@ def test_full_run_opens_the_test_only_on_request_and_logs(
     train.main(["--final"] if final else [])
     assert opened == ["2223", "2324", "2425"] + (["2526", "2627"] if final else [])
 
-    runs = mlflow.search_runs(experiment_names=[train.EXPERIMENT])
+    runs = mlflow.search_runs(experiment_names=[EXPERIMENT])
     names = ["final", "validation"] if final else ["validation"]
     assert sorted(runs["tags.mlflow.runName"]) == names
     assert (tmp_path / "mlflow" / "mlflow.db").is_file()

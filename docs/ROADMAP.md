@@ -86,8 +86,11 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   *Done when:* `uv run poe ingest` then `uv run poe transform` give one row per upcoming
   big 5 match, `make_features()` accepts them, and a dbt test proves that form uses only
   matches played before the fixture.
-- [ ] **T4.2 FastAPI.** `GET /predict/{match_id}`, `GET /upcoming` (ranked by predicted
+- [x] **T4.2 FastAPI.** `GET /predict/{match_id}`, `GET /upcoming` (ranked by predicted
   fun), pydantic schemas, tests with TestClient.
+  *Done when:* with `uv run poe api` running, `/upcoming` lists the real upcoming matches
+  ranked by predicted fun, without those that have kicked off, and `/predict/{match_id}`
+  returns one match, or a 404 if the id is unknown.
 - [x] **T4.3 Streamlit dashboard, past matches.** Most fun matches ranked, find a match, its
   score per category and why. football-data.co.uk credited. Built before Phase 3, because
   it only needs the fun score.

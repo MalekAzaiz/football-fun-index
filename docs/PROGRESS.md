@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-30 - T4.2 FastAPI
+- Done: the prediction API in `serving/api/`, with `GET /upcoming` (ranked by predicted fun,
+  without the matches that have kicked off) and `GET /predict/{match_id}`. It reads the new
+  table `fct_upcoming_matches` for the names and kickoff times. `uv run poe fit` trains the
+  linear model on every played match and saves it in the MLflow registry; `uv run poe api`
+  serves it. ADR 0009 explains the choice of model. New dependencies: `fastapi`, `uvicorn`,
+  and `httpx` for the tests.
+- Verified: with `uv run poe api` running, `/upcoming` ranks the 7 matches of the evening,
+  `/predict` returns one of them, and an unknown id gets a 404. `uv run poe transform` ->
+  PASS=148, `uv run poe fit` -> 9,661 matches. Lint, format check and 97 tests green. The dbt
+  build also passes on the CI fixture in a separate copy.
+- Next: T4.6 upcoming matches in the dashboard, before T4.4 Docker.
+- Issues / open questions: predictions stay close to the average, so the ranking is only a
+  light hint. The API must be restarted after a new `fit`. The registry stores local file
+  paths, to solve in T4.4. The test client warns that `httpx` is deprecated in favour of
+  `httpx2`: to switch later.
+
 ## 2026-12-30 - T4.1 Upcoming fixtures
 - Done: `poe ingest` also saves the fixtures file of football-data.co.uk (ADR 0008).
   `stg_football_data__fixtures` and `int_upcoming_matches` keep the big 5 matches still to be

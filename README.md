@@ -39,6 +39,8 @@ uv run poe check       # lint + tests
 uv run poe ingest      # download the raw CSV snapshots
 uv run poe transform   # dbt build: models and tests in DuckDB
 uv run poe train       # compare the models on past seasons
+uv run poe fit         # train the model to serve on every played match
+uv run poe api         # predictions for the next matches, on http://localhost:8000/docs
 uv run poe dashboard   # browse the matches and their fun scores, or double-click dashboard.bat
 ```
 

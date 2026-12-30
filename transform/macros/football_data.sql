@@ -9,3 +9,13 @@
         league_code, ' · ', HomeTeam, ' v ', AwayTeam
     )
 {%- endmacro %}
+
+{% macro football_data_league_name() -%}
+    case league_code
+        when 'E0' then 'Premier League'
+        when 'SP1' then 'La Liga'
+        when 'D1' then 'Bundesliga'
+        when 'I1' then 'Serie A'
+        when 'F1' then 'Ligue 1'
+    end
+{%- endmacro %}

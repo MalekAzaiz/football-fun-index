@@ -24,9 +24,9 @@ from ml.data import (
 from ml.evaluate import gain_over_baseline, mean_absolute_error
 from ml.features import make_features
 from ml.models import BASELINE, BOOSTING_COMMON, BOOSTING_SETTINGS, LINEAR, MODEL_NAMES, make_model
+from ml.tracking import connect, tracking_folder
 
 LABEL = "fun_score"
-EXPERIMENT = "fun-score"
 
 logger = logging.getLogger(__name__)
 
@@ -84,11 +84,7 @@ def evaluate_final(matches: pd.DataFrame, boosting: str) -> pd.DataFrame:
 
 def log_run(name: str, results: pd.DataFrame, boosting: str, folder: Path) -> None:
     """Save the results in the local MLflow database, kept in `folder`."""
-    folder.mkdir(parents=True, exist_ok=True)
-    mlflow.set_tracking_uri(f"sqlite:///{folder.as_posix()}/mlflow.db")
-    if mlflow.get_experiment_by_name(EXPERIMENT) is None:
-        mlflow.create_experiment(EXPERIMENT, artifact_location=(folder / "artifacts").as_uri())
-    mlflow.set_experiment(EXPERIMENT)
+    connect(folder)
     with mlflow.start_run(run_name=name):
         mlflow.log_param("chosen_boosting", boosting)
         mlflow.log_params({**BOOSTING_COMMON, **BOOSTING_SETTINGS[boosting]})
@@ -106,7 +102,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     warehouse = warehouse_path()
-    tracking = warehouse.parent / "mlflow"
+    tracking = tracking_folder(warehouse)
     matches = load_training_set(warehouse)
     validation = validate(matches)
     boosting = choose_boosting(validation)

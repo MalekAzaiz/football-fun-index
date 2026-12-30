@@ -32,16 +32,7 @@ final as (
         season_code,
         concat('20', left(season_code, 2), '/', right(season_code, 2)) as season,
         league_code,
-        case league_code
-            when 'E0' then 'Premier League'
-            when 'SP1' then 'La Liga'
-            when 'D1' then 'Bundesliga'
-            when 'I1' then 'Serie A'
-            when 'F1' then 'Ligue 1'
-            when 'D1' then 'Bundesliga'
-            when 'I1' then 'Serie A'
-            when 'F1' then 'Ligue 1'
-        end as league_name,
+        {{ football_data_league_name() }} as league_name,
         strptime(Date, '%d/%m/%Y')::date as match_date,
         cast(Time as time) as kickoff_time_uk,
         HomeTeam as home_team,
