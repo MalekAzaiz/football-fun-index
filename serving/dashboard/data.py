@@ -1,4 +1,4 @@
-"""Load the dashboard table from DuckDB, then filter and rank its matches."""
+"""Load the dashboard tables from DuckDB, then filter and rank its matches."""
 
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ DEFAULT_WAREHOUSE = Path(__file__).resolve().parents[2] / "data" / "warehouse.du
 
 
 class WarehouseNotReady(Exception):
-    """The database or its dashboard table does not exist yet."""
+    """The database or one of its dashboard tables does not exist yet."""
 
 
 class WarehouseBusy(Exception):
@@ -23,14 +23,24 @@ def warehouse_path() -> Path:
 
 
 def load_matches(path: Path) -> pd.DataFrame:
-    """Read every match, then close the file at once: an open file could block dbt."""
+    """Read every past match."""
+    return _read_table(path, "fct_match_dashboard")
+
+
+def load_previews(path: Path) -> pd.DataFrame:
+    """Read what was known before each match, past or upcoming, by match id."""
+    return _read_table(path, "fct_match_preview").set_index("match_id")
+
+
+def _read_table(path: Path, table: str) -> pd.DataFrame:
+    """Read a whole table, then close the file at once: an open file could block dbt."""
     if not path.is_file():
         raise WarehouseNotReady(f"no database at {path}")
     try:
         with duckdb.connect(str(path), read_only=True) as connection:
-            return connection.execute("select * from fct_match_dashboard").df()
+            return connection.execute(f"select * from {table}").df()
     except duckdb.CatalogException as error:
-        raise WarehouseNotReady(f"no table fct_match_dashboard in {path}") from error
+        raise WarehouseNotReady(f"no table {table} in {path}") from error
     except duckdb.IOException as error:
         raise WarehouseBusy(f"cannot open {path}") from error
 

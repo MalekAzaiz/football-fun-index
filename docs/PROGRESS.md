@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-30 - T4.6 Upcoming matches in the dashboard
+- Done: an "Upcoming matches" page ranks the next matches by predicted fun, asked from the API
+  (ADR 0010). Every match, past or upcoming, now shows what was known before kickoff: the
+  averages of both teams, how they rank among all teams (percentiles), and the chances from
+  the odds. The numbers come from the new table `fct_match_preview`. No new dependency.
+- Verified: in a real browser, with the API on, the page ranks the 7 matches of the evening
+  and a click shows the form and the odds, also for a past match. With the API off, the page
+  says what to run and the past matches still work. `uv run poe transform` -> PASS=156, also
+  on the CI fixture in a separate copy. Lint, format check and 122 tests green. The averages
+  and odds shown are exactly the features of the model.
+- Next: T4.4 Docker.
+- Issues / open questions: the API needs its own terminal; `dashboard.bat` starts only the
+  dashboard. In Docker, set `API_URL` to the API service. The registry still stores local file
+  paths (ADR 0009).
+
 ## 2026-12-30 - T4.2 FastAPI
 - Done: the prediction API in `serving/api/`, with `GET /upcoming` (ranked by predicted fun,
   without the matches that have kicked off) and `GET /predict/{match_id}`. It reads the new

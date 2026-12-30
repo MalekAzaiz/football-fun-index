@@ -11,6 +11,7 @@ from serving.dashboard.data import (
     WarehouseNotReady,
     filter_matches,
     load_matches,
+    load_previews,
     rank_by_fun,
     warehouse_path,
 )
@@ -49,11 +50,16 @@ def test_missing_file_is_not_created(tmp_path: Path) -> None:
     assert not path.exists()
 
 
-def test_missing_table(tmp_path: Path) -> None:
+@pytest.mark.parametrize("load", [load_matches, load_previews])
+def test_missing_table(load, tmp_path: Path) -> None:
     path = tmp_path / "empty.duckdb"
     duckdb.connect(str(path)).close()
     with pytest.raises(WarehouseNotReady):
-        load_matches(path)
+        load(path)
+
+
+def test_previews_are_found_by_match(warehouse: Path) -> None:
+    assert load_previews(warehouse).loc["villa", "home_avg_goals_scored"] == 3.0
 
 
 def test_locked_file(warehouse: Path, monkeypatch: pytest.MonkeyPatch) -> None:

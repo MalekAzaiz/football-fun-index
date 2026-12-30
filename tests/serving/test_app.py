@@ -1,15 +1,18 @@
-"""The two dashboard pages, run by Streamlit's own test tool on an invented database."""
+"""The dashboard pages, run by Streamlit's own test tool on an invented database."""
 
 from collections.abc import Iterator
 from pathlib import Path
 
 import duckdb
+import pandas as pd
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from serving.dashboard import app as dashboard
 from serving.dashboard.data import load_matches
 from serving.dashboard.explain import explain_score
+from serving.dashboard.upcoming import ApiNotReady
 
 APP = Path(__file__).resolve().parents[2] / "serving" / "dashboard" / "app.py"
 SLOW_FIRST_RUN = 30  # seconds
@@ -145,6 +148,109 @@ def test_match_details(warehouse: Path) -> None:
     matches = load_matches(warehouse)
     levante = matches[matches["match_id"] == "levante"].iloc[0]
     assert explain_score(levante) in texts(app)
+    form, chances = (element.proto.body for element in app.get("html"))
+    assert "Levante: higher than about 42% of teams" in form
+    assert "Barcelona 82%" in chances
+    assert "3 goals or more: **75%**" in texts(app)
+
+
+def test_match_without_form_or_odds() -> None:
+    def details() -> None:
+        from serving.dashboard.app import get_matches, show_match
+
+        matches = get_matches()
+        show_match(matches[matches["match_id"] == "spurs"].iloc[0])
+
+    app = AppTest.from_function(details, default_timeout=SLOW_FIRST_RUN).run()
+    assert not app.exception
+    assert len(app.get("html")) == 1  # the form, but no chances
+    assert "Few earlier matches (Tottenham: 0 of 5)" in texts(app)
+    assert "No odds for this match." in texts(app)
+
+
+def test_match_without_preview() -> None:
+    def details() -> None:
+        from serving.dashboard.app import get_matches, show_match
+
+        matches = get_matches()
+        show_match(matches[matches["match_id"] == "dull"].iloc[0])
+
+    app = AppTest.from_function(details, default_timeout=SLOW_FIRST_RUN).run()
+    assert not app.exception
+    assert not app.get("html")
+    assert "No team form for this match yet." in texts(app)
+
+
+def upcoming_matches() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "match_id": ["villa", "serie a"],
+            "league": ["Premier League", "Serie A"],
+            "home_team": ["Aston Villa", "Roma"],
+            "away_team": ["Liverpool", "Lazio"],
+            "kickoff": [pd.Timestamp("2026-12-30 20:15"), pd.NaT],
+            "predicted_fun_score": [61.7, 50.0],
+            "match_name": ["Aston Villa v Liverpool", "Roma v Lazio"],
+            "rank": [1, 2],
+        }
+    )
+
+
+def open_upcoming(monkeypatch: pytest.MonkeyPatch, answer: pd.DataFrame | Exception) -> AppTest:
+    def load(url: str) -> pd.DataFrame:
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def page() -> None:
+        from serving.dashboard.app import upcoming_page
+
+        upcoming_page()
+
+    monkeypatch.setattr(dashboard, "load_upcoming", load)
+    return AppTest.from_function(page, default_timeout=SLOW_FIRST_RUN).run()
+
+
+def test_upcoming_matches_are_ranked_and_filtered(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = open_upcoming(monkeypatch, upcoming_matches())
+    assert not app.exception
+    names = ["Aston Villa v Liverpool", "Roma v Lazio"]
+    assert list(app.dataframe[0].value["match_name"]) == names
+    app = choose(app, "League", "Serie A")
+    assert list(app.dataframe[0].value["match_name"]) == names[1:]
+
+
+def test_clicked_upcoming_match_shows_form_and_odds(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Streamlit's test tool cannot click a table row: this stands for a click on the first
+    monkeypatch.setattr(dashboard, "_pick_match", lambda matches, columns, key: matches.iloc[0])
+    app = open_upcoming(monkeypatch, upcoming_matches())
+    assert not app.exception
+    assert app.metric[0].value == "61.7"
+    assert "Premier League, 30 December 2026, 20:15 UK time" in texts(app)
+    form, chances = (element.proto.body for element in app.get("html"))
+    assert "Aston Villa: higher than about 98% of teams" in form
+    assert "Liverpool 38%" in chances
+    assert "Few earlier matches (Liverpool: 4 of 5)" in texts(app)
+
+
+def test_upcoming_match_without_time_or_form(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(dashboard, "_pick_match", lambda matches, columns, key: matches.iloc[1])
+    app = open_upcoming(monkeypatch, upcoming_matches())
+    assert not app.exception
+    assert "Serie A, kickoff time not known yet" in texts(app)
+    assert "No team form for this match yet." in texts(app)
+
+
+def test_no_upcoming_match(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = open_upcoming(monkeypatch, upcoming_matches().iloc[0:0])
+    assert not app.exception
+    assert "No upcoming match for now." in texts(app)
+
+
+def test_api_off_says_what_to_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = open_upcoming(monkeypatch, ApiNotReady("Run `uv run poe api`."))
+    assert not app.exception
+    assert app.error[0].value == "Run `uv run poe api`."
 
 
 def test_missing_database(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
