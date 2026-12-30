@@ -1,48 +1,99 @@
 # Football Fun Index
 
-**How fun will this match be?** This project predicts how entertaining a football match will
-be before kickoff, and measures how entertaining it actually was from its match statistics,
-the way an engineer measures a signal. Scope: the European big 5 leagues, recent seasons.
+[![CI](https://github.com/MalekAzaiz/football-fun-index/actions/workflows/ci.yml/badge.svg)](https://github.com/MalekAzaiz/football-fun-index/actions/workflows/ci.yml)
 
-> Status: early development, see [`docs/ROADMAP.md`](docs/ROADMAP.md) and
-> [`docs/PROGRESS.md`](docs/PROGRESS.md).
+**How fun will this match be?** This project gives every football match a fun score from 0 to
+100, then predicts that score before kickoff. It covers the five biggest European leagues since
+2021/22: more than 9,600 matches, from the raw files to an API and a dashboard.
 
-## Idea
-There is no "fun" column in any football dataset, so the target is engineered: a
-**fun score** from 0 to 100, built from each match's statistics. It averages four
-categories: **Action** (goals), **Thriller** (a close score), **Twists** (comebacks after
-half-time) and **Openness** (both teams had shots on target). A model then learns to predict
-that score from what is known before kickoff (team form, odds).
+![Upcoming matches ranked by predicted fun, with the form of both teams](docs/images/upcoming.png)
+*The matches of 30 December 2026, ranked before kickoff.*
 
-See the [most and least fun matches](docs/fun-score.md) and
-[how the score was defined](docs/decisions/0004-fun-score-definition.md).
+## What it shows
+| Skill | In this project |
+|---|---|
+| **Ingestion** | [Dated snapshots](ingestion/football_data.py) that are never overwritten. Running it again stores nothing twice. |
+| **Data modelling** | [dbt](transform/models) in three layers (staging, intermediate, marts), on DuckDB. |
+| **Data quality** | [dbt tests](transform/tests), including one that proves team form uses only earlier matches. |
+| **Machine learning** | [Evaluation in time order](ml/evaluate.py) against a simple baseline, with a confidence interval. Runs and model versions are kept in MLflow. |
+| **Serving** | A [FastAPI](serving/api) prediction service, and a [Streamlit](serving/dashboard) dashboard that calls it. |
+| **Delivery** | [Docker Compose](docker-compose.yml) starts everything. [GitHub Actions](.github/workflows/ci.yml) runs the tests, the dbt build and the Docker build. |
+
+Each design choice has a short [decision record](docs/decisions/) that says why.
+
+## How fun is defined
+No football dataset has a "fun" column, so the project builds one. The score averages four
+categories, each ranked against 8,907 past matches:
+
+| Category | Question | Tottenham 3-4 Chelsea, 2024/25 |
+|---|---|---|
+| **Action** | Were there many goals? | 98 |
+| **Thriller** | Was the result close? | 77 |
+| **Twists** | Did the match turn around after half-time? | 96 |
+| **Openness** | Did both teams have shots on target? | 89 |
+| **Fun score** | More fun than what share of matches? | **99.5** |
+
+A match decided by half-time that never came back to life cannot score above 50.
+
+![The score of Tottenham 3-4 Chelsea, explained by category](docs/images/past-match.png)
+
+The definition was compared with 42 matches rated by hand: the rank correlation is 0.80. This is
+optimistic, because the same matches helped to choose the formula. See the
+[full definition](docs/decisions/0004-fun-score-definition.md) and the
+[most and least fun matches](docs/fun-score.md).
+
+## Results
+The model knows only what is known before kickoff: the recent form of both teams and the
+bookmaker odds. The baseline always predicts the average score. The numbers are the average error,
+in fun score points, on matches the models never saw:
+
+| Season | Baseline | Boosting | Linear |
+|---|---|---|---|
+| 2025/26, the test | 24.37 | 24.33 | 24.28 |
+| 2026/27 up to 27 December, extra check | 24.58 | 24.30 | 24.14 |
+
+**The models barely beat the baseline.** Boosting was chosen before the test, and its gain is only
+0.04 points (95% interval: -0.17 to 0.25), so it could be luck. Form and odds say very little about
+how fun a match will be. The ranking is a light hint, and the dashboard says so.
+
+What makes this result trustworthy:
+- The rules were [written down before the test](docs/decisions/0007-model-evaluation.md), and the
+  test season was opened once.
+- Nothing was tuned again after a disappointing result.
+- The API serves the linear model: it did better in four of the five seasons, and it is simpler.
+  That choice relies partly on the test results, so only
+  [later matches can check it fairly](docs/decisions/0009-served-model.md).
 
 ## Architecture
 ```mermaid
 flowchart LR
-    A[football-data.co.uk<br/>API-Football] --> B[Ingestion<br/>Python]
-    B --> C[(Raw files)]
-    C --> D[dbt<br/>staging / intermediate / marts]
-    D --> E[fun_score label<br/>+ pre-match features]
-    E --> F[Training<br/>scikit-learn + MLflow]
-    F --> G[FastAPI + Streamlit]
-    H[Live events<br/>Redpanda] --> I[Live fun-o-meter]
+    A[football-data.co.uk] --> B[Ingestion<br/>Python]
+    B --> C[(Raw CSV<br/>snapshots)]
+    C --> D[dbt on DuckDB<br/>clean, score, features]
+    D --> E[Training<br/>scikit-learn]
+    E --> F[(MLflow<br/>model versions)]
+    F --> G[FastAPI<br/>predictions]
+    D --> G
+    G --> H[Streamlit<br/>dashboard]
+    D --> H
 ```
-Orchestrated with Airflow, warehouse on DuckDB locally and BigQuery in the cloud,
-infrastructure with Terraform, CI/CD with GitHub Actions. Design choices are recorded in
-[`docs/decisions/`](docs/decisions/).
+Data flows one way: each layer reads only the output of the layers before it.
 
 ## Quickstart
 With Docker, one command downloads the data, trains the model and starts everything:
 ```bash
 docker compose up
 ```
-The first run takes several minutes. Then open the dashboard on http://localhost:8501, the API on
-http://localhost:8000/docs and the MLflow runs on http://localhost:5000. To refresh the
-fixtures and the model, stop it with Ctrl+C and run it again. If a port is taken, set `API_PORT`,
-`DASHBOARD_PORT` or `MLFLOW_PORT`.
+The first run takes several minutes. Then open:
+- the dashboard: http://localhost:8501
+- the API: http://localhost:8000/docs
+- MLflow: http://localhost:5000
 
-Without Docker, step by step:
+To refresh the fixtures and the model, stop it with Ctrl+C and run it again. If a port is taken,
+set `API_PORT`, `DASHBOARD_PORT` or `MLFLOW_PORT`. Between two match days, the list of upcoming
+matches can be empty.
+
+Without Docker, with [uv](https://docs.astral.sh/uv/), step by step:
 ```bash
 uv sync
 uv run poe check       # lint + tests
@@ -55,13 +106,21 @@ uv run poe dashboard   # past matches and upcoming ones, or double-click dashboa
 ```
 Keep the API running in its own terminal: the dashboard asks it for the upcoming matches.
 
-## How this project is built
-Developed with **Claude Code** as a pair programmer, under an explicit workflow: a
-roadmap of small tasks with acceptance criteria, a plan approved before any code, automatic
-linting after every edit, tests and CI on every change, and a progress log and
-architecture decision records kept in the repo.
+## Next steps
+Not built yet, and planned in the [roadmap](docs/ROADMAP.md):
+- **Orchestration and cloud:** Airflow for the daily refresh, then BigQuery, Terraform and
+  automatic deployment.
+- **Live fun-o-meter:** the score minute by minute during a match, with Redpanda (Kafka API).
 
-## Data
-Match results, statistics and odds: [football-data.co.uk](https://www.football-data.co.uk).
-Why this source and not StatsBomb Open Data: see
+## Built with Claude Code
+I built this project with **Claude Code** as a pair programmer, under an explicit workflow: a
+roadmap of small tasks with acceptance criteria, a plan approved before any code, and tests on
+every change. The [progress log](docs/PROGRESS.md) tells what was done and checked at each step.
+
+## Data and license
+Match results, statistics and odds come from
+[football-data.co.uk](https://www.football-data.co.uk). Why this source: see
 [ADR 0002](docs/decisions/0002-data-source-football-data.md).
+
+The code is under the [MIT license](LICENSE). The data is not included, and stays under the terms
+of its source.

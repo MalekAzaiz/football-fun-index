@@ -101,6 +101,8 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   *Done when:* `docker compose up` on a clean clone shows predictions.
 - [ ] **T4.5 README for recruiters.** Architecture diagram, how fun is defined, results
   vs baseline, screenshots/GIF, "built with Claude Code". Then publish the repo.
+  *Done when:* on GitHub, the README shows the diagram, the images and the results correctly,
+  its links and commands work, the user approves it, and the repo is public with a green CI.
 - [x] **T4.6 Upcoming matches in the dashboard.** A page ranking the next fixtures by
   predicted fun. Needs T4.1 and T4.2; do it before T4.4.
   *Done when:* with the API running, the page ranks the real upcoming matches, without those
