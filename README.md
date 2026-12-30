@@ -66,7 +66,7 @@ What makes this result trustworthy:
 
 ## Architecture
 ```mermaid
-flowchart LR
+flowchart TD
     A[football-data.co.uk] --> B[Ingestion<br/>Python]
     B --> C[(Raw CSV<br/>snapshots)]
     C --> D[dbt on DuckDB<br/>clean, score, features]

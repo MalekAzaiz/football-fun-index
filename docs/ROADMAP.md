@@ -99,7 +99,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   league and season.
 - [x] **T4.4 Docker.** Dockerfile(s) + `docker-compose.yml` (API, dashboard, MLflow).
   *Done when:* `docker compose up` on a clean clone shows predictions.
-- [ ] **T4.5 README for recruiters.** Architecture diagram, how fun is defined, results
+- [x] **T4.5 README for recruiters.** Architecture diagram, how fun is defined, results
   vs baseline, screenshots/GIF, "built with Claude Code". Then publish the repo.
   *Done when:* on GitHub, the README shows the diagram, the images and the results correctly,
   its links and commands work, the user approves it, and the repo is public with a green CI.

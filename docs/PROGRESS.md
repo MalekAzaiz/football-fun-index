@@ -19,10 +19,12 @@ Template:
   to "Next steps". The code is now under the MIT license. T4.5 has a *Done when*.
 - Verified: in a fresh clone, the Quickstart commands from `uv sync` to `uv run poe fit` pass
   (122 tests, dbt PASS=156, 9,661 matches). The links to project files work. The user checked the
-  page on GitHub. No secret or full data file was found in the history of the branches.
-- Next: make the repo public, then tick T4.5. After that, T5.1 Airflow.
-- Issues / open questions: T4.5 stays open until the repo is public with a green CI. The
-  screenshots show the matches of 30 December, taken with the API clock set before kickoff.
+  page on GitHub. No secret or full data file was found in the history of the branches. The
+  repo is public: without logging in, the page, the images and the CI badge (passing) load.
+- Next: Phase 4, the MVP, is complete. T5.1 Airflow.
+- Issues / open questions: the project moved to a new GitHub repo before publishing, so pull
+  request #1 and the older CI runs are not there. The screenshots show the matches of
+  30 December, taken with the API clock set before kickoff.
 
 ## 2026-12-30 - T4.4 Docker
 - Done: `docker compose up` downloads the data, builds the tables, trains the model, then starts
