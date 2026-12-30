@@ -82,15 +82,12 @@ models:
       seasons. One row per match and team. Uses only earlier matches, so it is safe as a
       pre-match feature. Form starts again after a break of more than 200 days, when a club
       returns from another division. An awarded match (no shots, no fun score) is ignored.
+      Covers played and upcoming matches. If a team has two upcoming matches, the first one
+      takes a place in the window of the second, which then averages one match fewer.
     columns:
       - name: match_id
         description: The match about to be played.
-        data_tests:
-          - not_null
-          - relationships:
-              arguments:
-                to: ref('stg_football_data__matches')
-                field: match_id
+        data_tests: [not_null]
       - name: team
         description: Official name of the team.
         data_tests: [not_null]
@@ -115,6 +112,26 @@ models:
         description: Average shots on target of its opponents.
       - name: avg_fun_score
         description: Average fun score of its matches.
+
+  - name: int_upcoming_matches
+    description: >
+      Fixtures still to be played: no result yet, and dated after the last result of both
+      teams. A fixture with an older date was postponed, so it is left out. Same columns as
+      stg_football_data__fixtures.
+    columns:
+      - name: match_id
+        description: Key of the match.
+        data_tests: [unique, not_null]
+
+  - name: int_pre_match_features
+    description: >
+      One row per match, played or upcoming, with everything known before kickoff: odds as
+      probabilities and the form of both teams. The single definition of the features, read by
+      ml_training_set and ml_upcoming_matches, where every column is described.
+    columns:
+      - name: match_id
+        description: Key of the match.
+        data_tests: [unique, not_null]
 
 unit_tests:
   - name: match_facts_second_half
@@ -185,7 +202,7 @@ unit_tests:
   - name: team_form_uses_earlier_matches_only
     description: >
       Form over the last 2 matches. The 9-0 must not count for itself, only afterwards; the
-      form is empty after a year away; an awarded match is ignored.
+      form is empty after a year away; an awarded match is ignored; an upcoming match gets form.
     model: int_team_form
     overrides:
       vars:
@@ -200,6 +217,9 @@ unit_tests:
           - {match_id: 5 a year later, match_date: '2026-08-22', home_team: A, away_team: B, home_goals: 1, away_goals: 1, home_shots_on_target: 5, away_shots_on_target: 5}
           - {match_id: 6 awarded, match_date: '2025-08-01', home_team: C, away_team: D, home_goals: 0, away_goals: 2, home_shots_on_target: null, away_shots_on_target: null}
           - {match_id: 7 after awarded, match_date: '2025-08-08', home_team: C, away_team: D, home_goals: 1, away_goals: 1, home_shots_on_target: 3, away_shots_on_target: 3}
+      - input: ref('int_upcoming_matches')
+        rows:
+          - {match_id: 8 upcoming, match_date: '2026-08-29', home_team: A, away_team: B}
       - input: ref('fct_match_fun_score')
         rows:
           - {match_id: 1 first, fun_score: 50.0}
@@ -230,3 +250,52 @@ unit_tests:
         - {match_id: 6 awarded, team: Team D, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
         - {match_id: 7 after awarded, team: Team C, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
         - {match_id: 7 after awarded, team: Team D, form_matches: 0, last_form_match_date: null, avg_goals_scored: null, avg_goals_conceded: null, avg_shots_on_target_for: null, avg_shots_on_target_against: null, avg_fun_score: null}
+        - {match_id: 8 upcoming, team: Team A, form_matches: 1, last_form_match_date: '2026-08-22', avg_goals_scored: 1.0, avg_goals_conceded: 1.0, avg_shots_on_target_for: 5.0, avg_shots_on_target_against: 5.0, avg_fun_score: 40.0}
+        - {match_id: 8 upcoming, team: Team B, form_matches: 1, last_form_match_date: '2026-08-22', avg_goals_scored: 1.0, avg_goals_conceded: 1.0, avg_shots_on_target_for: 5.0, avg_shots_on_target_against: 5.0, avg_fun_score: 40.0}
+
+  - name: upcoming_matches_leave_out_played_and_postponed
+    description: A fixture with a result, or older than a result of one of its teams, is dropped.
+    model: int_upcoming_matches
+    given:
+      - input: ref('stg_football_data__matches')
+        rows:
+          - {match_id: played, match_date: '2026-12-26', home_team: A, away_team: B}
+          - {match_id: later result, match_date: '2026-12-28', home_team: C, away_team: D}
+      - input: ref('stg_football_data__fixtures')
+        rows:
+          - {match_id: played, match_date: '2026-12-26', home_team: A, away_team: B}
+          - {match_id: postponed, match_date: '2026-12-27', home_team: A, away_team: C}
+          - {match_id: next, match_date: '2026-12-30', home_team: A, away_team: C}
+          - {match_id: new club, match_date: '2026-12-30', home_team: E, away_team: B}
+    expect:
+      rows:
+        - {match_id: next}
+        - {match_id: new club}
+
+  - name: pre_match_features_join_both_teams
+    description: >
+      Each team's form lands on its own side, the bookmaker margin is removed, missing odds
+      and form stay empty, and upcoming matches get the same features as played ones.
+    model: int_pre_match_features
+    given:
+      - input: ref('stg_football_data__matches')
+        rows:
+          # 1/1 + 1/2 + 1/2 = 2 and 1/4 + 3/4 = 1: exact fractions, no rounding needed
+          - {match_id: complete, odds_home_win: 1.0, odds_draw: 2.0, odds_away_win: 2.0, odds_over_2_5_goals: 4.0, odds_under_2_5_goals: 1.3333333333333333}
+          - {match_id: nothing known, odds_home_win: null, odds_draw: null, odds_away_win: null, odds_over_2_5_goals: null, odds_under_2_5_goals: null}
+      - input: ref('int_upcoming_matches')
+        rows:
+          - {match_id: upcoming, odds_home_win: 1.0, odds_draw: 2.0, odds_away_win: 2.0, odds_over_2_5_goals: 2.0, odds_under_2_5_goals: 2.0}
+      - input: ref('int_team_form')
+        rows:
+          - {match_id: complete, is_home: true, form_matches: 5, avg_goals_scored: 1.0, avg_goals_conceded: 2.0, avg_shots_on_target_for: 3.0, avg_shots_on_target_against: 4.0, avg_fun_score: 50.0}
+          - {match_id: complete, is_home: false, form_matches: 4, avg_goals_scored: 6.0, avg_goals_conceded: 7.0, avg_shots_on_target_for: 8.0, avg_shots_on_target_against: 9.0, avg_fun_score: 60.0}
+          - {match_id: nothing known, is_home: true, form_matches: 0}
+          - {match_id: nothing known, is_home: false, form_matches: 0}
+          - {match_id: upcoming, is_home: true, form_matches: 5}
+          - {match_id: upcoming, is_home: false, form_matches: 5}
+    expect:
+      rows:
+        - {match_id: complete, home_win_probability: 0.5, draw_probability: 0.25, away_win_probability: 0.25, over_2_5_goals_probability: 0.25, home_form_matches: 5, home_avg_goals_scored: 1.0, home_avg_goals_conceded: 2.0, home_avg_shots_on_target_for: 3.0, home_avg_shots_on_target_against: 4.0, home_avg_fun_score: 50.0, away_form_matches: 4, away_avg_goals_scored: 6.0, away_avg_goals_conceded: 7.0, away_avg_shots_on_target_for: 8.0, away_avg_shots_on_target_against: 9.0, away_avg_fun_score: 60.0}
+        - {match_id: nothing known, home_win_probability: null, draw_probability: null, away_win_probability: null, over_2_5_goals_probability: null, home_form_matches: 0, home_avg_goals_scored: null, home_avg_goals_conceded: null, home_avg_shots_on_target_for: null, home_avg_shots_on_target_against: null, home_avg_fun_score: null, away_form_matches: 0, away_avg_goals_scored: null, away_avg_goals_conceded: null, away_avg_shots_on_target_for: null, away_avg_shots_on_target_against: null, away_avg_fun_score: null}
+        - {match_id: upcoming, home_win_probability: 0.5, draw_probability: 0.25, away_win_probability: 0.25, over_2_5_goals_probability: 0.5, home_form_matches: 5, home_avg_goals_scored: null, home_avg_goals_conceded: null, home_avg_shots_on_target_for: null, home_avg_shots_on_target_against: null, home_avg_fun_score: null, away_form_matches: 5, away_avg_goals_scored: null, away_avg_goals_conceded: null, away_avg_shots_on_target_for: null, away_avg_shots_on_target_against: null, away_avg_fun_score: null}

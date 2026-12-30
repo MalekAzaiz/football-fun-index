@@ -1,0 +1,10 @@
+-- Every upcoming match is ready to predict, once, and none of them has a result yet.
+select
+    match_id,
+    count(features.match_id) as feature_rows,
+    count(results.match_id) as results
+from {{ ref('int_upcoming_matches') }} as upcoming
+full join {{ ref('ml_upcoming_matches') }} as features using (match_id)
+left join {{ ref('stg_football_data__matches') }} as results using (match_id)
+group by match_id
+having count(upcoming.match_id) <> 1 or count(features.match_id) <> 1 or count(results.match_id) > 0

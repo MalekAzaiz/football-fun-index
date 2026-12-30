@@ -23,10 +23,12 @@ jobs:
       - name: Ingest from the fixture
         env:
           FOOTBALL_DATA_BASE_URL: http://localhost:8000
+          FOOTBALL_DATA_FIXTURES_URL: http://localhost:8000/fixtures.csv
         run: uv run poe ingest --seasons 2526 --leagues E0 SP1
       - name: Second ingest saves nothing
         env:
           FOOTBALL_DATA_BASE_URL: http://localhost:8000
+          FOOTBALL_DATA_FIXTURES_URL: http://localhost:8000/fixtures.csv
         run: >-
           uv run poe ingest --seasons 2526 --leagues E0 SP1 2>&1
           | grep "saved 0, unchanged 0, skipped 2"

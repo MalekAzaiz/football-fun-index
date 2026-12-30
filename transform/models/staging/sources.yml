@@ -18,3 +18,12 @@ sources:
             data_tests: [not_null]
           - name: Date
             data_tests: [not_null]
+      - name: fixtures
+        description: >
+          Upcoming matches of every league of the source, one dated snapshot per change
+          (ADR 0008). Staging keeps only the latest snapshot and the big 5.
+        config:
+          external_location: >
+            read_csv('../data/raw/football_data/fixtures/*.csv',
+                     header = true, union_by_name = true,
+                     all_varchar = true, filename = true)

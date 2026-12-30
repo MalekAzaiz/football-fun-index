@@ -1,4 +1,4 @@
-"""Load the training set from DuckDB and split it by season."""
+"""Load the training set and the upcoming matches from DuckDB, and split by season."""
 
 import os
 from dataclasses import dataclass
@@ -38,6 +38,14 @@ def load_training_set(path: Path) -> pd.DataFrame:
     with duckdb.connect(str(path), read_only=True) as connection:
         return connection.execute(
             "select * from ml_training_set order by match_date, match_id"
+        ).df()
+
+
+def load_upcoming(path: Path) -> pd.DataFrame:
+    """Read the matches to predict: the columns of the training set, without the label."""
+    with duckdb.connect(str(path), read_only=True) as connection:
+        return connection.execute(
+            "select * from ml_upcoming_matches order by match_date, match_id"
         ).df()
 
 

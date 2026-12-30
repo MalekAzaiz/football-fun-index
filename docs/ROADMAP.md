@@ -80,9 +80,12 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   evaluation choice. Modest gain is fine; do not tune endlessly.
 
 ## Phase 4 - Serving and packaging (end of MVP)
-- [ ] **T4.1 Upcoming fixtures.** Ingest next fixtures + odds (football-data.co.uk
+- [x] **T4.1 Upcoming fixtures.** Ingest next fixtures + odds (football-data.co.uk
   fixtures file, or API-Football free tier) and build their features with
   `ml/features.py`.
+  *Done when:* `uv run poe ingest` then `uv run poe transform` give one row per upcoming
+  big 5 match, `make_features()` accepts them, and a dbt test proves that form uses only
+  matches played before the fixture.
 - [ ] **T4.2 FastAPI.** `GET /predict/{match_id}`, `GET /upcoming` (ranked by predicted
   fun), pydantic schemas, tests with TestClient.
 - [x] **T4.3 Streamlit dashboard, past matches.** Most fun matches ranked, find a match, its

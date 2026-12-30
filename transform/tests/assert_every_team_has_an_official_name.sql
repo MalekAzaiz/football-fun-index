@@ -6,6 +6,10 @@ teams as (
     select home_team as source_team_name from {{ ref('stg_football_data__matches') }}
     union
     select away_team from {{ ref('stg_football_data__matches') }}
+    union
+    select home_team from {{ ref('stg_football_data__fixtures') }}
+    union
+    select away_team from {{ ref('stg_football_data__fixtures') }}
 )
 
 select teams.source_team_name
