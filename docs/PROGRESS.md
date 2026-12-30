@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-30 - T4.1 Upcoming fixtures
+- Done: `poe ingest` also saves the fixtures file of football-data.co.uk (ADR 0008).
+  `stg_football_data__fixtures` and `int_upcoming_matches` keep the big 5 matches still to be
+  played, with the id they will have once played. `int_team_form` covers them too. The
+  features moved to `int_pre_match_features`, read by both `ml_training_set` and the new
+  `ml_upcoming_matches`, so training and prediction cannot differ. `load_upcoming()` in
+  `ml/data.py`. CI covers the whole path with a small invented fixtures file.
+- Verified: `uv run poe ingest` then `uv run poe transform` -> PASS=140, 10 upcoming matches,
+  accepted by `make_features()` without gaps. Before the new results came in, all 9,651
+  training rows were unchanged. Lint, format check and 90 tests green. The CI ingest and dbt
+  build pass in a separate copy. An extra column added on purpose makes the column test fail.
+- Next: T4.2 FastAPI.
+- Issues / open questions: T4.2 must choose the model to serve (ADR 0007), save it, and hide
+  matches that have kicked off: on 30 December, the three matches of the 29th were still
+  listed, waiting for their results. The file covers only the next few days.
+
 ## 2026-12-29 - T3.4 Baseline and model
 - Done: the `ml/` layer: features, season splits, models, evaluation, and `ml/train.py` with
   the poe task `train`. Models are compared on three validation seasons; `--final` opens the

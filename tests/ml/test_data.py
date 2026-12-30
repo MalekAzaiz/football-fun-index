@@ -10,8 +10,10 @@ from ml.data import (
     VALIDATION_SPLITS,
     Split,
     load_training_set,
+    load_upcoming,
     split_matches,
 )
+from ml.features import make_features
 
 
 @pytest.mark.parametrize("split", [*VALIDATION_SPLITS, TEST_SPLIT, CHECK_SPLIT])
@@ -49,3 +51,18 @@ def test_load_is_sorted(matches: pd.DataFrame, tmp_path: Path) -> None:
         connection.execute("create table ml_training_set as select * from shuffled")
     loaded = load_training_set(path)
     assert loaded["match_id"].tolist() == matches["match_id"].tolist()
+
+
+@pytest.mark.parametrize("count", [3, 0])
+def test_upcoming_matches_are_ready_for_the_model(
+    matches: pd.DataFrame, tmp_path: Path, count: int
+) -> None:
+    """An empty table is normal: there is no match on some days."""
+    path = tmp_path / "warehouse.duckdb"
+    upcoming = matches.drop(columns="fun_score").head(count)
+    with duckdb.connect(str(path)) as connection:
+        connection.register("upcoming", upcoming)
+        connection.execute("create table ml_upcoming_matches as select * from upcoming")
+    features = make_features(load_upcoming(path))
+    assert len(features) == count
+    assert features.dtypes.equals(make_features(matches).dtypes)

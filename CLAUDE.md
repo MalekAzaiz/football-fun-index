@@ -24,7 +24,7 @@ clever code.** Every choice must be defendable in an interview.
 | 1 | Ingestion | `ingestion/` | raw files in `data/raw/<source>/`, never modified |
 | 2 | Transformation | `transform/` (dbt) | `stg_*`, `int_*` tables |
 | 3 | Labeling | `transform/models/marts/` | `fct_match_fun_score` (the target) |
-| 4 | Features | `transform/models/marts/` | `ml_training_set` |
+| 4 | Features | `transform/models/marts/` | `ml_training_set`, `ml_upcoming_matches` |
 | 5 | Training | `ml/` | model + metrics in MLflow |
 | 6 | Serving | `serving/` | FastAPI + Streamlit |
 | 7 | Live | `streaming/` | real-time fun-o-meter |
@@ -53,9 +53,11 @@ ROADMAP task does, not before.
 - `uv run poe format` - auto-format
 - `uv run poe test` - pytest only
 - `uv run poe ingest` - save football-data.co.uk CSVs as dated snapshots in
-  `data/raw/football_data/<season>/<league>/` (idempotent)
+  `data/raw/football_data/<season>/<league>/`, and the upcoming fixtures in
+  `data/raw/football_data/fixtures/` (idempotent)
   Options: `--seasons 2526 --leagues E0 SP1`; env overrides `FOOTBALL_DATA_BASE_URL`,
-  `FOOTBALL_DATA_RAW_DIR` (used by CI with a local fixture server).
+  `FOOTBALL_DATA_FIXTURES_URL`, `FOOTBALL_DATA_RAW_DIR` (used by CI with a local fixture
+  server).
 - `uv run poe transform` - `dbt build` in `transform/`: builds the models in
   `data/warehouse.duckdb` and runs the dbt tests
 - `uv run poe train` - compare the models on the validation seasons (ADR 0007). `--final`
@@ -79,8 +81,9 @@ list it here.
 - Scope: European big 5 leagues, seasons 2021/22 to 2026/27, the current one still
   being played (ADR 0002).
 - football-data.co.uk: the historical source (results, match stats, pre-match odds), one
-  CSV per league and season; credit it in the README and dashboard.
-- API-Football free tier (about 100 requests/day): upcoming fixtures and live events only.
+  CSV per league and season, and one for the upcoming fixtures (ADR 0008); credit it in
+  the README and dashboard.
+- API-Football free tier (about 100 requests/day): live events only.
 - FotMob is on hold (ADR 0006): do not use its data, and never commit any of it.
 - StatsBomb Open Data was dropped: only 2015/16 is complete for the big 5 (ADR 0002).
 - Do not scrape sites whose terms forbid it. Be polite: cache, retry with backoff, small

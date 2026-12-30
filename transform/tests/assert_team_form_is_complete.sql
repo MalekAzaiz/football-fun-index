@@ -1,10 +1,21 @@
--- Every match has exactly two rows, one per team, and no more matches than the window. A form
--- without any match is empty, and only then.
+-- Every match, played or upcoming, has exactly two rows, one per team, and form holds no other
+-- match. No more matches than the window. A form without any match is empty, and only then.
+with
+
+all_matches as (
+    select match_id from {{ ref('stg_football_data__matches') }}
+    union all
+    select match_id from {{ ref('int_upcoming_matches') }}
+)
+
 select match_id, 'not one row per team' as problem
-from {{ ref('stg_football_data__matches') }}
-left join {{ ref('int_team_form') }} as form using (match_id)
+from all_matches
+full join {{ ref('int_team_form') }} as form using (match_id)
 group by match_id
-having count(form.team) <> 2 or count(distinct form.is_home) <> 2
+having
+    count(form.team) <> 2
+    or count(distinct form.is_home) <> 2
+    or count(all_matches.match_id) <> 2
 
 union all
 

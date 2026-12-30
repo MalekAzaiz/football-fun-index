@@ -25,11 +25,8 @@ final as (
 
     select
         -- keys
-        md5(concat_ws('|', season_code, league_code, HomeTeam, AwayTeam)) as match_id,
-        concat(
-            '20', left(season_code, 2), '/', right(season_code, 2), ' ',
-            league_code, ' · ', HomeTeam, ' v ', AwayTeam
-        ) as match_label,
+        {{ football_data_match_id() }} as match_id,
+        {{ football_data_match_label() }} as match_label,
 
         -- context
         season_code,

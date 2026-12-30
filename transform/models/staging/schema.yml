@@ -101,3 +101,73 @@ models:
       - name: snapshot_at
         description: UTC timestamp of the raw snapshot this row comes from (lineage, ADR 0003).
         data_tests: [not_null]
+
+  - name: stg_football_data__fixtures
+    description: >
+      One row per big 5 match announced for the next few days, from the latest snapshot of the
+      fixtures file. Often empty for a league with no match soon. A match keeps the same
+      match_id once it is played.
+    columns:
+      - name: match_id
+        description: Same formula as in stg_football_data__matches.
+        data_tests: [unique, not_null]
+      - name: match_label
+        description: Readable name of the match.
+        data_tests: [not_null]
+      - name: season_code
+        description: Worked out from the date, since the file has no season (July to June).
+        data_tests: [not_null]
+      - name: league_code
+        description: football-data.co.uk league code.
+        data_tests: [not_null]
+      - name: match_date
+        description: Announced date.
+        data_tests: [not_null]
+      - name: kickoff_time_uk
+        description: Announced kick-off time, UK time.
+      - name: home_team
+        description: Home team, as spelled by football-data.co.uk.
+        data_tests: [not_null]
+      - name: away_team
+        description: Away team, as spelled by football-data.co.uk.
+        data_tests: [not_null]
+      - name: odds_home_win
+        description: Market-average odds. Null if not published yet, like every odds column.
+      - name: odds_draw
+        description: Same, for a draw.
+      - name: odds_away_win
+        description: Same, for an away win.
+      - name: odds_over_2_5_goals
+        description: Same, for 3 goals or more.
+      - name: odds_under_2_5_goals
+        description: Same, for 2 goals or fewer.
+      - name: snapshot_at
+        description: When the file was downloaded (UTC).
+        data_tests: [not_null]
+
+unit_tests:
+  - name: fixtures_latest_file_big_5_and_season
+    description: >
+      Only the latest file counts, even without a big 5 match for a league listed before. The
+      season follows the date. Missing odds stay empty.
+    model: stg_football_data__fixtures
+    given:
+      - input: source('football_data', 'fixtures')
+        format: sql
+        rows: |
+          select
+              'x/fixtures/' || snapshot || '.csv' as filename, Div, Date, '15:00' as Time,
+              'A' as HomeTeam, 'B' as AwayTeam, odds as AvgH, odds as AvgD, odds as AvgA,
+              odds as "Avg>2.5", odds as "Avg<2.5"
+          from (values
+              ('2026-12-20T100000Z', 'SP1', '22/12/2026', '2.0'),
+              ('2026-12-29T100000Z', 'E0', '30/12/2026', '2.0'),
+              ('2026-12-29T100000Z', 'D1', '02/01/2027', null),
+              ('2026-12-29T100000Z', 'I1', '01/08/2027', '2.0'),
+              ('2026-12-29T100000Z', 'E1', '30/12/2026', '2.0')
+          ) as files (snapshot, Div, Date, odds)
+    expect:
+      rows:
+        - {league_code: E0, season_code: '2627', match_date: '2026-12-30', odds_home_win: 2.0}
+        - {league_code: D1, season_code: '2627', match_date: '2027-01-02', odds_home_win: null}
+        - {league_code: I1, season_code: '2728', match_date: '2027-08-01', odds_home_win: 2.0}

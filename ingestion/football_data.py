@@ -7,6 +7,9 @@ its content differs from the latest snapshot. Raw files are never overwritten (A
 Closed seasons are skipped without any request once a snapshot exists. Seasons in
 OPEN_SEASONS are downloaded on every run and compared. Choosing the latest snapshot is
 dbt's job, not ingestion's.
+
+The matches of the next few days come from one more file, saved the same way in
+`data/raw/football_data/fixtures/` (ADR 0008).
 """
 
 import argparse
@@ -22,6 +25,7 @@ import requests
 logger = logging.getLogger(__name__)
 
 BASE_URL = os.getenv("FOOTBALL_DATA_BASE_URL") or "https://football-data.co.uk/mmz4281"
+FIXTURES_URL = os.getenv("FOOTBALL_DATA_FIXTURES_URL") or "https://football-data.co.uk/fixtures.csv"
 RAW_DIR = Path(
     os.getenv("FOOTBALL_DATA_RAW_DIR")
     or Path(__file__).resolve().parents[1] / "data" / "raw" / "football_data"
@@ -177,6 +181,18 @@ def ingest(
     return IngestResult(saved=saved, unchanged=unchanged, skipped=skipped)
 
 
+def ingest_fixtures(
+    raw_dir: Path = RAW_DIR,
+    session: requests.Session | None = None,
+    now: datetime | None = None,
+) -> bool:
+    """Save a new snapshot of the upcoming matches, all leagues in one file, if it changed."""
+    session = session or requests.Session()
+    saved = save_snapshot(session, FIXTURES_URL, raw_dir / "fixtures", now or datetime.now(UTC))
+    logger.info("football-data.co.uk fixtures: %s", "saved" if saved else "unchanged")
+    return saved
+
+
 def main() -> None:
     """Command-line entry point (`uv run poe ingest`)."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -197,6 +213,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     ingest(seasons=args.seasons, leagues=args.leagues)
+    ingest_fixtures()
 
 
 if __name__ == "__main__":

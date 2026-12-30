@@ -194,5 +194,29 @@ def test_ingest_refreshes_open_seasons_only(tmp_path: Path) -> None:
     ]
 
 
+def test_fixtures_are_saved_only_when_they_change(tmp_path: Path) -> None:
+    bodies = [CSV_BODY, CSV_BODY, CSV_BODY_UPDATED]
+    session = FakeSession([FakeResponse(200, body) for body in bodies])
+
+    saved = [
+        football_data.ingest_fixtures(tmp_path, session, NOW + timedelta(days=day))
+        for day in range(3)
+    ]
+    assert saved == [True, False, True]
+    assert session.calls == [football_data.FIXTURES_URL] * 3
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*.csv")) == [
+        "fixtures/2026-10-24T153000Z.csv",
+        "fixtures/2026-10-26T153000Z.csv",
+    ]
+
+
+def test_fixtures_error_page_is_refused(tmp_path: Path) -> None:
+    session = FakeSession([FakeResponse(200, b"<html>Not found</html>")])
+
+    with pytest.raises(ValueError, match="did not return a match CSV"):
+        football_data.ingest_fixtures(tmp_path, session, NOW)
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_open_seasons_are_in_scope() -> None:
     assert set(football_data.SEASONS) >= football_data.OPEN_SEASONS

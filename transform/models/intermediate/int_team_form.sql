@@ -1,9 +1,21 @@
--- Form of each team just before each match: one row per match and team.
+-- Form of each team just before each match, played or upcoming: one row per match and team.
 -- Every average stops at the match before, so nothing here leaks the result.
 with
 
+-- an upcoming match has no goals, no shots and no fun score yet
 matches as (
-    select * from {{ ref('stg_football_data__matches') }}
+    select
+        match_id, match_date, home_team, away_team,
+        home_goals, away_goals, home_shots_on_target, away_shots_on_target
+    from {{ ref('stg_football_data__matches') }}
+
+    union all
+
+    select
+        match_id, match_date, home_team, away_team,
+        null as home_goals, null as away_goals,
+        null as home_shots_on_target, null as away_shots_on_target
+    from {{ ref('int_upcoming_matches') }}
 ),
 
 scores as (
@@ -48,7 +60,7 @@ named as (
         team_names.team_name as team,
         team_matches.is_home,
         scores.fun_score,
-        -- a match without fun score was awarded, not played: it says nothing about form
+        -- a match without fun score was awarded or is still to come: it says nothing about form
         case when scores.match_id is not null then team_matches.match_date end as played_date,
         case when scores.match_id is not null then team_matches.goals_scored end
             as goals_scored,
