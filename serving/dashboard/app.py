@@ -1,30 +1,35 @@
-"""Streamlit dashboard: rank past matches by fun score, find a match, see why it scored so.
+"""Streamlit dashboard: past matches ranked by fun score, and upcoming ones by predicted fun.
 
 Run it with `uv run poe dashboard`.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import streamlit as st
 
+from serving.dashboard.charts import chances_bar, form_bars
 from serving.dashboard.data import (
     WarehouseBusy,
     WarehouseNotReady,
     filter_matches,
     load_matches,
+    load_previews,
     rank_by_fun,
     warehouse_path,
 )
 from serving.dashboard.explain import explain_score
+from serving.dashboard.preview import compare_form, result_chances, warn_short_form
+from serving.dashboard.upcoming import ApiNotReady, api_url, load_upcoming
 
 DEFINITION_URL = (
     "https://github.com/MalekAzaiz/football-fun-index/blob/main/"
     "docs/decisions/0004-fun-score-definition.md"
 )
 CACHE_SECONDS = 600
+UPCOMING_CACHE_SECONDS = 60  # short: matches leave the list at kickoff
 CATEGORIES = {
     "action_score": ("Action", "Did a lot happen?"),
     "thriller_score": ("Thriller", "Was the result close?"),
@@ -38,13 +43,32 @@ def _cached_matches(path: Path) -> pd.DataFrame:
     return load_matches(path)
 
 
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner="Loading team form...")
+def _cached_previews(path: Path) -> pd.DataFrame:
+    return load_previews(path)
+
+
+@st.cache_data(ttl=UPCOMING_CACHE_SECONDS, show_spinner="Asking for predictions...")
+def _cached_upcoming(url: str) -> pd.DataFrame:
+    return load_upcoming(url)
+
+
 def get_matches() -> pd.DataFrame:
-    """Return every match, or show what to do and stop the page."""
+    """Return every past match, or show what to do and stop the page."""
+    return _read_or_stop(_cached_matches)
+
+
+def get_previews() -> pd.DataFrame:
+    """Return what was known before each match, or show what to do and stop the page."""
+    return _read_or_stop(_cached_previews)
+
+
+def _read_or_stop(read: Callable[[Path], pd.DataFrame]) -> pd.DataFrame:
     try:
-        return _cached_matches(warehouse_path())
+        return read(warehouse_path())
     except WarehouseNotReady:
         st.error(
-            "There are no matches yet. Run `uv run poe ingest`, then `uv run poe transform`, "
+            "The data is not ready. Run `uv run poe ingest`, then `uv run poe transform`, "
             "and reload this page."
         )
     except WarehouseBusy:
@@ -130,8 +154,90 @@ def find_match_page() -> None:
     _footer()
 
 
+def upcoming_page() -> None:
+    """Rank the matches still to come by predicted fun."""
+    st.title("Upcoming matches")
+    try:
+        matches = _cached_upcoming(api_url())
+    except ApiNotReady as error:
+        st.error(str(error))
+        _footer()
+        return
+
+    league = st.selectbox(
+        "League", sorted(matches["league"].unique()), index=None, placeholder="All leagues"
+    )
+    found = matches if league is None else matches[matches["league"] == league]
+    if found.empty:
+        st.info("No upcoming match for now. `uv run poe ingest` fetches the next ones.")
+    else:
+        st.caption(
+            "The most fun first, as predicted before kickoff. Predictions stay close to 50, "
+            "so take the ranking as a light hint. Click a row for details."
+        )
+        list_side, details_side = st.columns(2, gap="large")
+        with list_side:
+            selected = _pick_match(
+                found,
+                ["rank", "match_name", "kickoff", "predicted_fun_score"],
+                # the matches are in the key: when one kicks off, the rows move
+                key=f"upcoming {' '.join(found['match_id'])}",
+            )
+        with details_side:
+            if selected is None:
+                st.info("Click a match to see the form of both teams.")
+            else:
+                show_upcoming_match(selected)
+    _footer()
+
+
+def show_upcoming_match(match: Mapping[str, Any]) -> None:
+    """Show one match to come: its predicted fun and what the model knows about it."""
+    kickoff = match["kickoff"]
+    when = (
+        "kickoff time not known yet"
+        if pd.isna(kickoff)
+        else f"{kickoff.day} {kickoff:%B %Y, %H:%M} UK time"
+    )
+    st.subheader(match["match_name"])
+    st.caption(f"{match['league']}, {when}")
+    st.metric("Predicted fun score, out of 100", f"{match['predicted_fun_score']:.1f}")
+    show_before_kickoff(match)
+
+
+def show_before_kickoff(match: Mapping[str, Any]) -> None:
+    """Show the form of both teams and the odds, as they were before the match."""
+    st.markdown("**Before kickoff**")
+    previews = get_previews()
+    if match["match_id"] not in previews.index:
+        st.caption("No team form for this match yet. Try again in a few minutes.")
+        return
+    preview = previews.loc[match["match_id"]]
+    teams = match["home_team"], match["away_team"]
+    st.caption(
+        "In the middle: the average per match, over the last 5 matches of each team. The bars "
+        "show the percentage of teams that are below, from 2021/22 to 2025/26. The small line "
+        "marks 50%."
+    )
+    st.html(form_bars(compare_form(preview, *teams)))
+    warning = warn_short_form(preview, *teams)
+    if warning:
+        st.caption(warning)
+
+    chances = result_chances(preview, *teams)
+    if chances is None:
+        st.markdown("No odds for this match.")
+    else:
+        st.markdown("**Chances, from the bookmaker odds**")
+        st.html(chances_bar(chances))
+    goals = preview["over_2_5_goals_probability"]
+    if pd.notna(goals):
+        st.markdown(f"3 goals or more: **{goals:.0%}**")
+    st.caption("This is what the model uses, not the weight of each number in a prediction.")
+
+
 def show_match(match: Mapping[str, Any]) -> None:
-    """Show one match: its fun score, its four categories and why it got them."""
+    """Show one past match: its fun score, why it got it, and what was known before."""
     date = match["match_date"]
     st.subheader(match["match_name"])
     st.caption(
@@ -144,6 +250,7 @@ def show_match(match: Mapping[str, Any]) -> None:
         text_side.markdown(f"{name}: **{score}**", help=question)
         bar_side.progress(score)
     st.markdown(f"**Why this score?** {explain_score(match)}")
+    show_before_kickoff(match)
 
 
 def _pick_match(matches: pd.DataFrame, columns: list[str], key: str) -> pd.Series | None:
@@ -169,6 +276,10 @@ def _pick_match(matches: pd.DataFrame, columns: list[str], key: str) -> pd.Serie
             "match_name": st.column_config.TextColumn("Match", width="medium"),
             "match_date": st.column_config.DateColumn("Date", format="D MMM YYYY"),
             "season": "Season",
+            "kickoff": st.column_config.DatetimeColumn(
+                "Kickoff", help="UK time", format="ddd D MMM, HH:mm"
+            ),
+            "predicted_fun_score": st.column_config.NumberColumn("Predicted fun", format="%.1f"),
             "fun_score": st.column_config.NumberColumn("Fun", format="%.1f"),
             **bars,
         },
@@ -198,6 +309,7 @@ def main() -> None:
     pages = [
         st.Page(most_fun_page, title="Most fun matches", default=True),
         st.Page(find_match_page, title="Find a match"),
+        st.Page(upcoming_page, title="Upcoming matches"),
     ]
     st.navigation(pages, position="top").run()
 

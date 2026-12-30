@@ -277,6 +277,73 @@ models:
       - name: kickoff_time_uk
         description: Announced kick-off time, UK time. Null if not known yet.
 
+  - name: fct_match_preview
+    description: >
+      What was known before kickoff, one row per match, played or upcoming: the numbers the
+      model uses, for the dashboard to show. Null without odds or form. Each average also has
+      a percentile, from 0 to 100, among the teams with 5 earlier matches in the reference
+      seasons of the fun score (ADR 0004). 80 means higher than about 80% of them.
+    columns:
+      - name: match_id
+        description: Key of the match, from int_pre_match_features.
+        data_tests:
+          - unique
+          - not_null
+      - name: home_win_probability
+        description: From the pre-match odds, bookmaker margin removed.
+      - name: draw_probability
+        description: Same, for a draw.
+      - name: away_win_probability
+        description: Same, for an away win.
+      - name: over_2_5_goals_probability
+        description: Same, for 3 goals or more.
+      - name: home_form_matches
+        description: Matches behind the form of the home team, from 0 to 5.
+        data_tests: [not_null]
+      - name: home_avg_goals_scored
+        description: Average goals scored in the last matches of the home team.
+      - name: home_goals_scored_percentile
+        description: Percentile of home_avg_goals_scored. For display, not a feature.
+      - name: home_avg_goals_conceded
+        description: Average goals conceded in the last matches of the home team.
+      - name: home_goals_conceded_percentile
+        description: Percentile of home_avg_goals_conceded. For display, not a feature.
+      - name: home_avg_shots_on_target_for
+        description: Average shots on target in the last matches of the home team.
+      - name: home_shots_on_target_for_percentile
+        description: Percentile of home_avg_shots_on_target_for. For display, not a feature.
+      - name: home_avg_shots_on_target_against
+        description: Average shots on target of the opponents in the last matches of the home team.
+      - name: home_shots_on_target_against_percentile
+        description: Percentile of home_avg_shots_on_target_against. For display, not a feature.
+      - name: home_avg_fun_score
+        description: Average fun score in the last matches of the home team.
+      - name: home_fun_score_percentile
+        description: Percentile of home_avg_fun_score. For display, not a feature.
+      - name: away_form_matches
+        description: Matches behind the form of the away team, from 0 to 5.
+        data_tests: [not_null]
+      - name: away_avg_goals_scored
+        description: Average goals scored in the last matches of the away team.
+      - name: away_goals_scored_percentile
+        description: Percentile of away_avg_goals_scored. For display, not a feature.
+      - name: away_avg_goals_conceded
+        description: Average goals conceded in the last matches of the away team.
+      - name: away_goals_conceded_percentile
+        description: Percentile of away_avg_goals_conceded. For display, not a feature.
+      - name: away_avg_shots_on_target_for
+        description: Average shots on target in the last matches of the away team.
+      - name: away_shots_on_target_for_percentile
+        description: Percentile of away_avg_shots_on_target_for. For display, not a feature.
+      - name: away_avg_shots_on_target_against
+        description: Average shots on target of the opponents in the last matches of the away team.
+      - name: away_shots_on_target_against_percentile
+        description: Percentile of away_avg_shots_on_target_against. For display, not a feature.
+      - name: away_avg_fun_score
+        description: Average fun score in the last matches of the away team.
+      - name: away_fun_score_percentile
+        description: Percentile of away_avg_fun_score. For display, not a feature.
+
 unit_tests:
   - name: fun_score_percentiles_and_limit
     description: >
@@ -346,3 +413,37 @@ unit_tests:
         - {match_id: home led and lost, match_name: Team A 3-4 Team B, half_time_score: 2-1, half_time_leader: Team A, winner: Team B}
         - {match_id: away led and won, match_name: Team A 2-4 Team B, half_time_score: 0-2, half_time_leader: Team B, winner: Team B}
         - {match_id: always level, match_name: Team A 1-1 Team B, half_time_score: 0-0, half_time_leader: null, winner: null}
+
+  - name: preview_percentiles
+    description: >
+      Four reference teams average 0, 1, 1 and 2 goals, so their percentiles are 25, 62.5,
+      62.5 and 100. A new season and a team with too few matches are ranked against them
+      without moving them. No form, no percentile.
+    model: fct_match_preview
+    overrides:
+      vars:
+        fun_score_reference_seasons: ['2122']
+        form_window_matches: 5
+    given:
+      - input: ref('int_pre_match_features')
+        rows:
+          - {match_id: ref a, season_code: '2122'}
+          - {match_id: ref b, season_code: '2122'}
+          - {match_id: few matches, season_code: '2122'}
+          - {match_id: new season, season_code: '2627'}
+      - input: ref('int_team_form')
+        rows:
+          - {match_id: ref a, is_home: true, form_matches: 5, avg_goals_scored: 0}
+          - {match_id: ref a, is_home: false, form_matches: 5, avg_goals_scored: 1}
+          - {match_id: ref b, is_home: true, form_matches: 5, avg_goals_scored: 1}
+          - {match_id: ref b, is_home: false, form_matches: 5, avg_goals_scored: 2}
+          - {match_id: few matches, is_home: true, form_matches: 1, avg_goals_scored: 1}
+          - {match_id: few matches, is_home: false, form_matches: 0, avg_goals_scored: null}
+          - {match_id: new season, is_home: true, form_matches: 5, avg_goals_scored: 1.5}
+          - {match_id: new season, is_home: false, form_matches: 5, avg_goals_scored: 9}
+    expect:
+      rows:
+        - {match_id: ref a, home_goals_scored_percentile: 25.0, away_goals_scored_percentile: 62.5}
+        - {match_id: ref b, home_goals_scored_percentile: 62.5, away_goals_scored_percentile: 100.0}
+        - {match_id: few matches, home_goals_scored_percentile: 62.5, away_goals_scored_percentile: null}
+        - {match_id: new season, home_goals_scored_percentile: 87.5, away_goals_scored_percentile: 100.0}

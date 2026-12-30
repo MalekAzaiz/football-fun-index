@@ -35,13 +35,45 @@ ROWS = """
      15.0, 39.0, 28.0, 2.0, 0.2, 0.2, false)
 """
 
+PREVIEW_COLUMNS = """
+    match_id, home_win_probability, draw_probability, away_win_probability,
+    over_2_5_goals_probability,
+    home_form_matches, home_avg_goals_scored, home_avg_goals_conceded,
+    home_avg_shots_on_target_for, home_avg_shots_on_target_against, home_avg_fun_score,
+    home_goals_scored_percentile, home_goals_conceded_percentile,
+    home_shots_on_target_for_percentile, home_shots_on_target_against_percentile,
+    home_fun_score_percentile,
+    away_form_matches, away_avg_goals_scored, away_avg_goals_conceded,
+    away_avg_shots_on_target_for, away_avg_shots_on_target_against, away_avg_fun_score,
+    away_goals_scored_percentile, away_goals_conceded_percentile,
+    away_shots_on_target_for_percentile, away_shots_on_target_against_percentile,
+    away_fun_score_percentile
+"""
+
+# A past match, an upcoming one, and one without odds whose home team has no form
+PREVIEW_ROWS = """
+    ('levante', 0.065, 0.119, 0.816, 0.748,
+     5, 1.2, 1.4, 4.2, 6.0, 43.94, 42.0, 54.0, 48.0, 90.0, 35.0,
+     5, 3.6, 1.0, 8.0, 3.0, 46.71, 99.6, 28.0, 99.0, 14.0, 43.0),
+    ('villa', 0.372, 0.248, 0.380, 0.657,
+     5, 3.0, 0.8, 5.6, 3.2, 52.46, 97.8, 16.0, 82.4, 18.0, 59.3,
+     4, 1.0, 1.2, 6.0, 4.6, 45.79, 28.8, 41.0, 88.0, 60.0, 40.1),
+    ('spurs', null, null, null, null,
+     0, null, null, null, null, null, null, null, null, null, null,
+     5, 2.0, 1.0, 5.0, 4.0, 60.0, 82.0, 28.0, 70.0, 42.0, 79.0)
+"""
+
 
 @pytest.fixture
 def warehouse(tmp_path: Path) -> Path:
-    """Path of a DuckDB file holding six matches in `fct_match_dashboard`."""
+    """Path of a DuckDB file holding six past matches, and the preview of three matches."""
     path = tmp_path / "warehouse.duckdb"
     with duckdb.connect(str(path)) as connection:
         connection.execute(
             f"create table fct_match_dashboard as select * from (values {ROWS}) as t ({COLUMNS})"
+        )
+        connection.execute(
+            "create table fct_match_preview as "
+            f"select * from (values {PREVIEW_ROWS}) as t ({PREVIEW_COLUMNS})"
         )
     return path

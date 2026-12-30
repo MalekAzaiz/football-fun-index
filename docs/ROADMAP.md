@@ -101,8 +101,11 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   *Done when:* `docker compose up` on a clean clone shows predictions.
 - [ ] **T4.5 README for recruiters.** Architecture diagram, how fun is defined, results
   vs baseline, screenshots/GIF, "built with Claude Code". Then publish the repo.
-- [ ] **T4.6 Upcoming matches in the dashboard.** A page ranking the next fixtures by
+- [x] **T4.6 Upcoming matches in the dashboard.** A page ranking the next fixtures by
   predicted fun. Needs T4.1 and T4.2; do it before T4.4.
+  *Done when:* with the API running, the page ranks the real upcoming matches, without those
+  that have kicked off. Clicking a match, upcoming or past, shows the form of both teams and
+  the odds. With the API off, the page says what to run and the past matches still work.
 
 ## Phase 5 - Orchestration and cloud
 - [ ] **T5.1 Airflow.** DAGs `daily_ingest` and `weekly_retrain` (docker-compose).
@@ -130,4 +133,5 @@ chosen in T6.1.
   changes to the label. To check first: seasons covered, matches per request, terms.
 - Blind labelling page in the dashboard: show a match without its score, ask how fun it was,
   then show the score. It would give new labels to test the fun score fairly.
+- Show the weight of each feature in a prediction (the model is linear, so it can be computed).
 - External validation of the label (post-match discussion volume, ratings).

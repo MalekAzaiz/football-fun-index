@@ -66,8 +66,9 @@ ROADMAP task does, not before.
   registry in `data/mlflow/` (ADR 0009)
 - `uv run poe api` - prediction API on http://localhost:8000/docs; needs `transform` and
   `fit`, restart it after a new `fit`
-- `uv run poe dashboard` - Streamlit app on past matches, reads `fct_match_dashboard`
-  (env override `WAREHOUSE_PATH`, used by the tests)
+- `uv run poe dashboard` - Streamlit app: past matches from the warehouse (env override
+  `WAREHOUSE_PATH`, used by the tests), upcoming ones from the API, which must be running
+  (ADR 0010; env override `API_URL`)
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.
