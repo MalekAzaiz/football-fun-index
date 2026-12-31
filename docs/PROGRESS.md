@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-31 - T5.1 Airflow
+- Done: two DAGs in an optional Airflow container (ADR 0012), started with
+  `docker compose --profile airflow up`. `daily_ingest` refreshes the data twice a day, to follow
+  the source. `weekly_retrain` refreshes it too, then trains the model. The API now loads
+  a new model version by itself, without a restart. CI checks that Airflow loads both DAGs. New
+  tool: Airflow 3.4.1, in Docker only. The roadmap gets T5.5 Cloud hosting on GCP.
+- Verified: in a separate Docker project with empty volumes, both DAGs succeeded, on their
+  schedule and by hand. With a test model served on purpose, the running API went back to the
+  real predictions after `weekly_retrain`. The computer slept during a run: the failed steps
+  succeeded on retry, and the missed run was caught up. Lint, format check and 123 tests green.
+- Next: T5.2 BigQuery target.
+- Issues / open questions: the schedule needs a computer that is on, until T5.5. The API answers
+  "try again" for about 30 seconds during a dbt build. A new model is served without being
+  compared with the previous one. The new CI check runs for the first time after the push. Two
+  copies of the stack at once ran out of memory in Docker (5.6 GB): MLflow alone takes 1.8 GB,
+  mostly for background workers that are not used.
+
 ## 2026-12-31 - T4.5 README for recruiters
 - Done: a new README with the pitch, the skills shown, how fun is defined, the results against
   the baseline, a diagram of what exists today, and two screenshots. What is not built yet moved

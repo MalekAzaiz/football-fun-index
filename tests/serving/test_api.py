@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 
 import duckdb
@@ -121,13 +122,37 @@ def test_no_upcoming_match_is_an_empty_list(path: Path, client: TestClient) -> N
     assert (answer.status_code, answer.json()) == (200, [])
 
 
+def test_a_new_version_is_served_without_a_restart(
+    path: Path, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Constant:
+        def __init__(self, score: float) -> None:
+            self.score = score
+
+        def predict(self, features: pd.DataFrame) -> np.ndarray:
+            return np.full(len(features), self.score)
+
+    loaded = []
+
+    def load(folder: Path, version: str) -> Constant:
+        loaded.append(version)
+        return Constant(float(version) * 10)
+
+    write_warehouse(path, MATCHES)
+    del main.app.dependency_overrides[main.get_model]
+    monkeypatch.setattr(main, "load_once", lru_cache(maxsize=1)(load))
+    for served, score in (("1", 10.0), ("1", 10.0), ("2", 20.0), ("1", 10.0)):
+        monkeypatch.setattr(main, "served_version", lambda folder, served=served: served)
+        assert client.get("/predict/winter").json()["predicted_fun_score"] == score
+    assert loaded == ["1", "2", "1"]  # an unchanged version is not loaded again
+
+
 def test_missing_warehouse_or_model_is_a_503(path: Path, client: TestClient) -> None:
     answer = client.get("/upcoming")
     assert answer.status_code == 503
     assert "poe transform" in answer.json()["detail"]
 
     del main.app.dependency_overrides[main.get_model]
-    main.get_model.cache_clear()
     answer = client.get("/upcoming")
     assert answer.status_code == 503
     assert "poe fit" in answer.json()["detail"]

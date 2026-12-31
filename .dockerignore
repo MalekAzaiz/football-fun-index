@@ -7,6 +7,7 @@
 !serving
 !transform
 !infra/docker
+!orchestration
 
 **/__pycache__
 transform/target

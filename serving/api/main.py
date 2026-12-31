@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from ml.data import warehouse_path
-from ml.tracking import ModelNotReady, load_served_model, tracking_folder
+from ml.tracking import ModelNotReady, load_model, served_version, tracking_folder
 from serving.api.predictions import (
     Model,
     WarehouseNotReady,
@@ -23,10 +23,14 @@ app = FastAPI(
 )
 
 
-@lru_cache(maxsize=1)
+# Keeps the last model loaded. A failure is not remembered.
+load_once = lru_cache(maxsize=1)(load_model)
+
+
 def get_model() -> Model:
-    """Load the model on the first request, then keep it. A failure is not remembered."""
-    return load_served_model(tracking_folder(warehouse_path()))
+    """Return the model to serve. It is loaded again only when its version changes."""
+    folder = tracking_folder(warehouse_path())
+    return load_once(folder, served_version(folder))
 
 
 def get_now() -> datetime:

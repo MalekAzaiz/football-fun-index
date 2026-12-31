@@ -110,7 +110,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   the odds. With the API off, the page says what to run and the past matches still work.
 
 ## Phase 5 - Orchestration and cloud
-- [ ] **T5.1 Airflow.** DAGs `daily_ingest` and `weekly_retrain` (docker-compose).
+- [x] **T5.1 Airflow.** DAGs `daily_ingest` and `weekly_retrain` (docker-compose).
   *Done when:* `docker compose --profile airflow up` starts Airflow with both DAGs on a
   schedule and no import errors. A run of each one succeeds, and the running API then serves
   the new model without a restart.

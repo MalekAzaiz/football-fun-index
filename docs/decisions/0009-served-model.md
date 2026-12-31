@@ -27,5 +27,6 @@ explain.
   played, which makes that check possible.
 - Predictions stay close to the average. The ranking says more than the exact number, and even
   the ranking is only slightly better than chance.
-- After a new `fit`, the API must be restarted to load the new version.
+- After a new `fit`, the API must be restarted to load the new version. (No longer true since
+  [ADR 0012](0012-airflow.md).)
 - The registry stores local file paths. Docker (T4.4) will need its own way to reach the model.
