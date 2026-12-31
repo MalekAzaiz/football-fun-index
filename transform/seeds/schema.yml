@@ -5,7 +5,7 @@ seeds:
       without accents so that they are easy to search. A new source or a promoted club adds
       rows.
     config:
-      column_types: {source: varchar, source_team_name: varchar, team_name: varchar}
+      column_types: {source: string, source_team_name: string, team_name: string}
     columns:
       - name: source
         description: Data source that uses this spelling.

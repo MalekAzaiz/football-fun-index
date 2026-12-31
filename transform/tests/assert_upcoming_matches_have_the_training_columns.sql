@@ -14,4 +14,5 @@
     {%- endfor -%}
 {%- endif %}
 select 'columns differ' as problem
+from (select 1 as one) as one_row
 where '{{ training | join(", ") }}' <> '{{ upcoming | join(", ") }}'

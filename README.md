@@ -13,7 +13,7 @@
 | Skill | In this project |
 |---|---|
 | **Ingestion** | [Dated snapshots](ingestion/football_data.py) that are never overwritten. Running it again stores nothing twice. |
-| **Data modelling** | [dbt](transform/models) in three layers (staging, intermediate, marts), on DuckDB. |
+| **Data modelling** | [dbt](transform/models) in three layers (staging, intermediate, marts), on DuckDB and [BigQuery](docs/decisions/0013-bigquery-target.md) with the same models. |
 | **Data quality** | [dbt tests](transform/tests), including one that proves team form uses only earlier matches. |
 | **Machine learning** | [Evaluation in time order](ml/evaluate.py) against a simple baseline, with a confidence interval. Runs and model versions are kept in MLflow. |
 | **Serving** | A [FastAPI](serving/api) prediction service, and a [Streamlit](serving/dashboard) dashboard that calls it. |
@@ -113,7 +113,8 @@ Keep the API running in its own terminal: the dashboard asks it for the upcoming
 
 ## Next steps
 Not built yet, and planned in the [roadmap](docs/ROADMAP.md):
-- **Cloud:** BigQuery, Terraform, a public link and automatic deployment.
+- **Cloud:** Terraform, a public link and automatic deployment. The tables already build on
+  BigQuery.
 - **Live fun-o-meter:** the score minute by minute during a match, with Redpanda (Kafka API).
 
 ## Built with Claude Code

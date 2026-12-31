@@ -75,6 +75,10 @@ ROADMAP task does, not before.
   Taken port: `API_PORT`, `DASHBOARD_PORT`, `MLFLOW_PORT`, `AIRFLOW_PORT`
 - `docker compose --profile airflow up` - the same plus Airflow on port 8080, which runs the DAGs
   `daily_ingest` and `weekly_retrain` (ADR 0012)
+- `uv run poe load-bigquery` - copy the raw snapshots to the BigQuery dataset `raw` (ADR 0013).
+  Needs `GCP_PROJECT` in `.env` and `gcloud auth application-default login`
+- `uv run poe transform-prod` - the same `dbt build` on BigQuery, after `load-bigquery`. Run it
+  after changing the SQL: CI only builds on DuckDB
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.

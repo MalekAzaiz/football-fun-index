@@ -11,5 +11,5 @@
     union all
     select {{ columns }} from {{ ref('ml_upcoming_matches') }}
 )
-except
+except distinct
 select {{ columns }} from {{ ref('fct_match_preview') }}

@@ -4,11 +4,11 @@ with
 
 teams as (
     select home_team as source_team_name from {{ ref('stg_football_data__matches') }}
-    union
+    union distinct
     select away_team from {{ ref('stg_football_data__matches') }}
-    union
+    union distinct
     select home_team from {{ ref('stg_football_data__fixtures') }}
-    union
+    union distinct
     select away_team from {{ ref('stg_football_data__fixtures') }}
 )
 

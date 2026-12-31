@@ -27,11 +27,15 @@ final as (
         home.team_name as home_team,
         away.team_name as away_team,
         concat(
-            home.team_name, ' ', matches.home_goals, '-', matches.away_goals, ' ',
+            home.team_name, ' ',
+            cast(matches.home_goals as {{ dbt.type_string() }}), '-',
+            cast(matches.away_goals as {{ dbt.type_string() }}), ' ',
             away.team_name
         ) as match_name,
-        concat(matches.home_goals_half_time, '-', matches.away_goals_half_time)
-            as half_time_score,
+        concat(
+            cast(matches.home_goals_half_time as {{ dbt.type_string() }}), '-',
+            cast(matches.away_goals_half_time as {{ dbt.type_string() }})
+        ) as half_time_score,
 
         -- facts behind "why this score"
         facts.total_goals,

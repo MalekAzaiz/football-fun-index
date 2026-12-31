@@ -6,12 +6,10 @@ source as (
 with_file_info as (
     select
         *,
-        regexp_extract(filename, '(\d{4})[/\\](\w+)[/\\]([^/\\]+)\.csv$', 1) as season_code,
-        regexp_extract(filename, '(\d{4})[/\\](\w+)[/\\]([^/\\]+)\.csv$', 2) as league_code,
-        strptime(
-            regexp_extract(filename, '(\d{4})[/\\](\w+)[/\\]([^/\\]+)\.csv$', 3),
-            '%Y-%m-%dT%H%M%SZ'
-        ) as snapshot_at
+        -- .../<season>/<league>/<snapshot>.csv
+        {{ extract_group('filename', '([0-9]{4})[^0-9A-Z][0-9A-Z]+[^0-9A-Z][0-9TZ-]+[.]csv$') }} as season_code,
+        {{ extract_group('filename', '[^0-9A-Z]([0-9A-Z]+)[^0-9A-Z][0-9TZ-]+[.]csv$') }} as league_code,
+        {{ football_data_snapshot_at() }} as snapshot_at
     from source
 ),
 
@@ -33,8 +31,8 @@ final as (
         concat('20', left(season_code, 2), '/', right(season_code, 2)) as season,
         league_code,
         {{ football_data_league_name() }} as league_name,
-        strptime(Date, '%d/%m/%Y')::date as match_date,
-        cast(Time as time) as kickoff_time_uk,
+        {{ parse_day('Date', '%d/%m/%Y') }} as match_date,
+        {{ parse_hour('Time') }} as kickoff_time_uk,
         HomeTeam as home_team,
         AwayTeam as away_team,
 
@@ -48,7 +46,7 @@ final as (
 
         -- match stats
         cast(HS as integer) as home_shots,
-        cast("AS" as integer) as away_shots,
+        cast({{ raw_column('AS') }} as integer) as away_shots,
         cast(HST as integer) as home_shots_on_target,
         cast(AST as integer) as away_shots_on_target,
         cast(HC as integer) as home_corners,
@@ -61,11 +59,11 @@ final as (
         cast(AR as integer) as away_red_cards,
 
         -- pre-match odds: market average, before closing
-        cast(AvgH as double) as odds_home_win,
-        cast(AvgD as double) as odds_draw,
-        cast(AvgA as double) as odds_away_win,
-        cast("Avg>2.5" as double) as odds_over_2_5_goals,
-        cast("Avg<2.5" as double) as odds_under_2_5_goals,
+        cast(AvgH as {{ type_double() }}) as odds_home_win,
+        cast(AvgD as {{ type_double() }}) as odds_draw,
+        cast(AvgA as {{ type_double() }}) as odds_away_win,
+        cast({{ raw_column('Avg>2.5') }} as {{ type_double() }}) as odds_over_2_5_goals,
+        cast({{ raw_column('Avg<2.5') }} as {{ type_double() }}) as odds_under_2_5_goals,
 
         -- lineage
         snapshot_at

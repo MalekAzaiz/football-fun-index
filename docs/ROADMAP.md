@@ -114,7 +114,9 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   *Done when:* `docker compose --profile airflow up` starts Airflow with both DAGs on a
   schedule and no import errors. A run of each one succeeds, and the running API then serves
   the new model without a restart.
-- [ ] **T5.2 BigQuery target.** dbt `prod` target on BigQuery (free tier); ADR.
+- [x] **T5.2 BigQuery target.** dbt `prod` target on BigQuery (free tier); ADR.
+  *Done when:* the same dbt project builds on BigQuery with every test green, and the fun
+  scores and features match the DuckDB ones. The local DuckDB build still works.
 - [ ] **T5.3 Terraform.** GCS bucket, BigQuery datasets, service account.
 - [ ] **T5.4 CD.** GitHub Actions deploys on merge to `main`. Needs T5.5.
 - [ ] **T5.5 Cloud hosting.** API and dashboard on Cloud Run (GCP), scheduled runs in the
