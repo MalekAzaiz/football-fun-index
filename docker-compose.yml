@@ -11,7 +11,9 @@ x-app: &app
 services:
   pipeline:
     <<: *app
-    build: .  # the other services use the same image
+    build:  # the other services use the same image
+      context: .
+      target: app
     command: sh pipeline.sh
 
   api:
@@ -47,5 +49,19 @@ services:
     ports: ["127.0.0.1:${MLFLOW_PORT:-5000}:5000"]
     depends_on: *after-pipeline
 
+  # Only with `docker compose --profile airflow up`: runs the DAGs on their schedule (ADR 0012)
+  airflow:
+    profiles: [airflow]
+    image: football-fun-index-airflow
+    build:
+      context: .
+      target: airflow
+    volumes:
+      - data:/app/data
+      - airflow:/home/app/airflow
+    ports: ["127.0.0.1:${AIRFLOW_PORT:-8080}:8080"]
+    depends_on: *after-pipeline
+
 volumes:
   data:
+  airflow:

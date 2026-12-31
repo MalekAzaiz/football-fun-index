@@ -8,7 +8,7 @@ import pytest
 
 from ml import fit
 from ml.features import make_features
-from ml.tracking import MODEL_NAME, ModelNotReady, load_served_model
+from ml.tracking import MODEL_NAME, ModelNotReady, load_model, served_version
 
 
 def test_saved_model_predicts_the_same_and_the_newest_is_served(
@@ -16,8 +16,9 @@ def test_saved_model_predicts_the_same_and_the_newest_is_served(
 ) -> None:
     path = tmp_path / "warehouse.duckdb"
     monkeypatch.setenv("WAREHOUSE_PATH", str(path))
+    folder = tmp_path / "mlflow"
     with pytest.raises(ModelNotReady):
-        load_served_model(tmp_path / "mlflow")
+        served_version(folder)
 
     for played in (matches.head(600), matches):  # new results arrive between the two
         with duckdb.connect(str(path)) as connection:
@@ -26,7 +27,7 @@ def test_saved_model_predicts_the_same_and_the_newest_is_served(
         fit.main()
         features = make_features(matches)
         np.testing.assert_allclose(
-            load_served_model(tmp_path / "mlflow").predict(features),
+            load_model(folder, served_version(folder)).predict(features),
             fit.fit(played).predict(features),
         )
     assert len(mlflow.MlflowClient().search_model_versions(f"name='{MODEL_NAME}'")) == 2

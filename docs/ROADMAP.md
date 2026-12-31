@@ -110,10 +110,17 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   the odds. With the API off, the page says what to run and the past matches still work.
 
 ## Phase 5 - Orchestration and cloud
-- [ ] **T5.1 Airflow.** DAGs `daily_ingest` and `weekly_retrain` (docker-compose).
+- [x] **T5.1 Airflow.** DAGs `daily_ingest` and `weekly_retrain` (docker-compose).
+  *Done when:* `docker compose --profile airflow up` starts Airflow with both DAGs on a
+  schedule and no import errors. A run of each one succeeds, and the running API then serves
+  the new model without a restart.
 - [ ] **T5.2 BigQuery target.** dbt `prod` target on BigQuery (free tier); ADR.
 - [ ] **T5.3 Terraform.** GCS bucket, BigQuery datasets, service account.
-- [ ] **T5.4 CD.** GitHub Actions deploys on merge to `main`.
+- [ ] **T5.4 CD.** GitHub Actions deploys on merge to `main`. Needs T5.5.
+- [ ] **T5.5 Cloud hosting.** API and dashboard on Cloud Run (GCP), scheduled runs in the
+  cloud; ADR with the monthly cost. Do it before T5.4. Set a budget alert first.
+  *Done when:* a public link shows the dashboard with the upcoming matches, refreshed without
+  the user's PC.
 
 ## Phase 6 - Live fun-o-meter
 Needs minute-by-minute events, which football-data.co.uk does not have. The source is
@@ -137,3 +144,5 @@ chosen in T6.1.
   then show the score. It would give new labels to test the fun score fairly.
 - Show the weight of each feature in a prediction (the model is linear, so it can be computed).
 - External validation of the label (post-match discussion volume, ratings).
+- dbt target on Databricks Free Edition, to show the same project on a third platform. Not for
+  hosting: its apps stop after 24 hours, and its internet access is limited.

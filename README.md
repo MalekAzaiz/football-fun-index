@@ -17,6 +17,7 @@
 | **Data quality** | [dbt tests](transform/tests), including one that proves team form uses only earlier matches. |
 | **Machine learning** | [Evaluation in time order](ml/evaluate.py) against a simple baseline, with a confidence interval. Runs and model versions are kept in MLflow. |
 | **Serving** | A [FastAPI](serving/api) prediction service, and a [Streamlit](serving/dashboard) dashboard that calls it. |
+| **Orchestration** | Two [Airflow DAGs](orchestration/dags): new data twice a day, a new model every week. |
 | **Delivery** | [Docker Compose](docker-compose.yml) starts everything. [GitHub Actions](.github/workflows/ci.yml) runs the tests, the dbt build and the Docker build. |
 
 Each design choice has a short [decision record](docs/decisions/) that says why.
@@ -77,7 +78,8 @@ flowchart TD
     G --> H[Streamlit<br/>dashboard]
     D --> H
 ```
-Data flows one way: each layer reads only the output of the layers before it.
+Data flows one way: each layer reads only the output of the layers before it. Airflow can run it on
+a schedule: ingestion and dbt twice a day, training every week.
 
 ## Quickstart
 With Docker, one command downloads the data, trains the model and starts everything:
@@ -89,9 +91,12 @@ The first run takes several minutes. Then open:
 - the API: http://localhost:8000/docs
 - MLflow: http://localhost:5000
 
-To refresh the fixtures and the model, stop it with Ctrl+C and run it again. If a port is taken,
-set `API_PORT`, `DASHBOARD_PORT` or `MLFLOW_PORT`. Between two match days, the list of upcoming
-matches can be empty.
+Between two match days, the list of upcoming matches can be empty. To refresh the fixtures and the
+model, run the command again. To do it on a schedule, add Airflow, on http://localhost:8080:
+```bash
+docker compose --profile airflow up
+```
+If a port is taken, set `API_PORT`, `DASHBOARD_PORT`, `MLFLOW_PORT` or `AIRFLOW_PORT`.
 
 Without Docker, with [uv](https://docs.astral.sh/uv/), step by step:
 ```bash
@@ -108,8 +113,7 @@ Keep the API running in its own terminal: the dashboard asks it for the upcoming
 
 ## Next steps
 Not built yet, and planned in the [roadmap](docs/ROADMAP.md):
-- **Orchestration and cloud:** Airflow for the daily refresh, then BigQuery, Terraform and
-  automatic deployment.
+- **Cloud:** BigQuery, Terraform, a public link and automatic deployment.
 - **Live fun-o-meter:** the score minute by minute during a match, with Redpanda (Kafka API).
 
 ## Built with Claude Code

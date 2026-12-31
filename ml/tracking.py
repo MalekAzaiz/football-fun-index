@@ -51,12 +51,22 @@ def save_served_model(model: BaseEstimator, params: dict[str, object], folder: P
     return saved
 
 
-def load_served_model(folder: Path) -> BaseEstimator:
-    """Load the version to serve."""
+def served_version(folder: Path) -> str:
+    """Return the number of the version to serve."""
     if not (folder / "mlflow.db").is_file():  # MLflow would create an empty database
         raise ModelNotReady(f"no MLflow database in {folder}")
     connect(folder)
     try:
-        return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@{SERVED_ALIAS}")
+        found = mlflow.MlflowClient().get_model_version_by_alias(MODEL_NAME, SERVED_ALIAS)
     except mlflow.MlflowException as error:
         raise ModelNotReady(f"no model to serve in {folder}") from error
+    return str(found.version)
+
+
+def load_model(folder: Path, version_number: str) -> BaseEstimator:
+    """Load one saved version."""
+    connect(folder)
+    try:
+        return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{version_number}")
+    except mlflow.MlflowException as error:
+        raise ModelNotReady(f"cannot load version {version_number} in {folder}") from error

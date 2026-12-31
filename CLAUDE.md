@@ -65,14 +65,16 @@ ROADMAP task does, not before.
 - `uv run poe fit` - train the served model on every played match and save it in the MLflow
   registry in `data/mlflow/` (ADR 0009)
 - `uv run poe api` - prediction API on http://localhost:8000/docs; needs `transform` and
-  `fit`, restart it after a new `fit`
+  `fit`. It loads the new version by itself after a new `fit` (ADR 0012)
 - `uv run poe dashboard` - Streamlit app: past matches from the warehouse (env override
   `WAREHOUSE_PATH`, used by the tests), upcoming ones from the API, which must be running
   (ADR 0010; env override `API_URL`)
 - `docker compose up` - pipeline (ingest, transform, fit), then API, dashboard and MLflow on
   ports 8000, 8501 and 5000 (ADR 0011). It has its own data volume, not the local `data/`.
-  After a code change, add `--build`. Stop it before a new `up`: a running API keeps its model.
-  Taken port: `API_PORT`, `DASHBOARD_PORT`, `MLFLOW_PORT`
+  After a code change, add `--build`.
+  Taken port: `API_PORT`, `DASHBOARD_PORT`, `MLFLOW_PORT`, `AIRFLOW_PORT`
+- `docker compose --profile airflow up` - the same plus Airflow on port 8080, which runs the DAGs
+  `daily_ingest` and `weekly_retrain` (ADR 0012)
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.

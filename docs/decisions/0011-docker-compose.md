@@ -21,8 +21,8 @@ file paths (ADR 0009), so a model trained on one computer cannot be loaded from 
 
 ## Consequences
 - Running `docker compose up` again refreshes the fixtures and saves a new model version. An API
-  that is still running shows the new fixtures, but keeps its model until it restarts. Doing this
-  on a schedule comes with Airflow (T5.1).
+  that is still running shows the new fixtures, but keeps its model until it restarts (no longer
+  true since [ADR 0012](0012-airflow.md)). Doing this on a schedule comes with Airflow (T5.1).
 - The image is large, about 2 GB: every service carries the packages of the others. One image per
   service would be smaller, but there would be four to maintain.
 - A shared volume works on one machine only. In the cloud, the warehouse moves to BigQuery (T5.2)
