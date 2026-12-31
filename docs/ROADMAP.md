@@ -117,7 +117,10 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
 - [x] **T5.2 BigQuery target.** dbt `prod` target on BigQuery (free tier); ADR.
   *Done when:* the same dbt project builds on BigQuery with every test green, and the fun
   scores and features match the DuckDB ones. The local DuckDB build still works.
-- [ ] **T5.3 Terraform.** GCS bucket, BigQuery datasets, service account.
+- [x] **T5.3 Terraform.** GCS bucket, BigQuery datasets, service account.
+  *Done when:* `terraform apply` creates the bucket and the service account and takes over the
+  two existing datasets without losing a table. A second `terraform plan` shows no change. The
+  BigQuery load and dbt build pass when run as the service account.
 - [ ] **T5.4 CD.** GitHub Actions deploys on merge to `main`. Needs T5.5.
 - [ ] **T5.5 Cloud hosting.** API and dashboard on Cloud Run (GCP), scheduled runs in the
   cloud; ADR with the monthly cost. Do it before T5.4. Set a budget alert first.

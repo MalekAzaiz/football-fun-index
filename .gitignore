@@ -22,3 +22,11 @@ transform/.user.yml
 .env
 .claude/settings.local.json
 .vscode/
+
+# Terraform: downloads, local settings, and state files, which can hold secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+backend.hcl

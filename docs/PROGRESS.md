@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-31 - T5.3 Terraform
+- Done: the Google Cloud resources are described in `infra/terraform/` (ADR 0014): a private
+  bucket, the two BigQuery datasets, and a service account with few rights and no key. The
+  datasets already existed and were imported. The state is in its own private bucket. CI checks
+  the files without access to Google. New tool: Terraform 1.17.3.
+- Verified: `terraform apply` by the user, then `terraform plan` -> "No changes". Same row counts
+  in BigQuery as before. Acting as the service account, the load and `dbt build --target prod`
+  pass (PASS=156), and creating a dataset or a bucket and reading the state are refused. Lint,
+  format check and 127 tests green.
+- Next: T5.5 Cloud hosting, before T5.4.
+- Issues / open questions: the first `apply` stopped halfway, because a Google service was not
+  ready: the setup guide now switches it on first. The data bucket is empty until T5.5. The new
+  CI job runs for the first time after the push.
+
 ## 2026-12-31 - T5.2 BigQuery target
 - Done: the same dbt project builds on DuckDB (default) and on BigQuery (target `prod`), with
   small macros for the differences (ADR 0013). `poe load-bigquery` copies the raw snapshots,
