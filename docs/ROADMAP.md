@@ -121,9 +121,13 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   *Done when:* `terraform apply` creates the bucket and the service account and takes over the
   two existing datasets without losing a table. A second `terraform plan` shows no change. The
   BigQuery load and dbt build pass when run as the service account.
-- [ ] **T5.4 CD.** GitHub Actions deploys on merge to `main`. Needs T5.5.
-- [ ] **T5.5 Cloud hosting.** API and dashboard on Cloud Run (GCP), scheduled runs in the
-  cloud; ADR with the monthly cost. Do it before T5.4. Set a budget alert first.
+- [ ] **T5.4 CD.** GitHub Actions deploys on merge to `main`. Needs T5.5b.
+- [x] **T5.5a Cloud pipeline.** Scheduled runs on Google Cloud, data in the bucket; ADR with the
+  monthly cost. Set a budget alert first.
+  *Done when:* a run started by the schedule updates the data in the bucket without the user's
+  PC, and a failed run leaves the data as it was.
+- [ ] **T5.5b Public link.** API and dashboard on Cloud Run (GCP), monthly cost in the ADR. Do it
+  before T5.4.
   *Done when:* a public link shows the dashboard with the upcoming matches, refreshed without
   the user's PC.
 

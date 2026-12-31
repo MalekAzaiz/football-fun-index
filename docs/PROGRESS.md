@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-31 - T5.5a Cloud pipeline
+- Done: the pipeline runs on Google Cloud (ADR 0015). Cloud Scheduler starts two Cloud Run jobs,
+  `refresh` and `retrain`, at the times of the Airflow DAGs. They run the same Docker image and
+  keep the data in the bucket. T5.5 was split in two: the public link is T5.5b. New services:
+  Cloud Run, Cloud Scheduler, Artifact Registry. The user created all the cloud objects.
+- Verified: one run started by hand, then one started by the schedule at 18:00 UK, both passed
+  (dbt PASS=156, about 2 minutes). The bucket has 9,671 scored matches, up to 30 December.
+  `terraform plan` -> "No changes". On the PC, with a folder as the bucket: a failed download
+  changes no file, and a retrain adds a model version. Lint, format check and 127 tests green.
+- Next: T5.5b Public link.
+- Issues / open questions: `retrain` has not run on Google Cloud yet, the first time is Tuesday 5
+  January 2027. There are no upcoming matches today: the fixtures file of the source stops at
+  30 December.
+
 ## 2026-12-31 - T5.3 Terraform
 - Done: the Google Cloud resources are described in `infra/terraform/` (ADR 0014): a private
   bucket, the two BigQuery datasets, and a service account with few rights and no key. The

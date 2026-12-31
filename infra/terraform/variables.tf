@@ -4,7 +4,12 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "Where the bucket is. Cloud Run will use the same region (T5.5)."
+  description = "Where the bucket is. Cloud Run uses the same region."
   type        = string
   default     = "europe-west1"
+}
+
+variable "image_tag" {
+  description = "Version of the Docker image to run, for example v1."
+  type        = string
 }

@@ -13,7 +13,7 @@ COPY ingestion ingestion
 COPY ml ml
 COPY serving serving
 COPY transform transform
-COPY infra/docker/pipeline.sh pipeline.sh
+COPY infra/docker/pipeline.sh infra/docker/cloud_pipeline.sh ./
 
 # dbt writes its temporary files outside the code, which the user below cannot change.
 ENV PATH="/app/.venv/bin:$PATH" \
