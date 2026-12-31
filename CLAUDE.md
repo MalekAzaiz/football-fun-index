@@ -79,6 +79,8 @@ ROADMAP task does, not before.
   Needs `GCP_PROJECT` in `.env` and `gcloud auth application-default login`
 - `uv run poe transform-prod` - the same `dbt build` on BigQuery, after `load-bigquery`. Run it
   after changing the SQL: CI only builds on DuckDB
+- `terraform plan` / `terraform apply` in `infra/terraform/` - the Google Cloud resources
+  (ADR 0014, setup in the README there). The user runs `apply`, after reading the plan
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.

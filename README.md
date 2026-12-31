@@ -18,6 +18,7 @@
 | **Machine learning** | [Evaluation in time order](ml/evaluate.py) against a simple baseline, with a confidence interval. Runs and model versions are kept in MLflow. |
 | **Serving** | A [FastAPI](serving/api) prediction service, and a [Streamlit](serving/dashboard) dashboard that calls it. |
 | **Orchestration** | Two [Airflow DAGs](orchestration/dags): new data twice a day, a new model every week. |
+| **Infrastructure** | The Google Cloud resources are described with [Terraform](infra/terraform), with a service account that has few rights and no key. |
 | **Delivery** | [Docker Compose](docker-compose.yml) starts everything. [GitHub Actions](.github/workflows/ci.yml) runs the tests, the dbt build and the Docker build. |
 
 Each design choice has a short [decision record](docs/decisions/) that says why.
@@ -113,8 +114,7 @@ Keep the API running in its own terminal: the dashboard asks it for the upcoming
 
 ## Next steps
 Not built yet, and planned in the [roadmap](docs/ROADMAP.md):
-- **Cloud:** Terraform, a public link and automatic deployment. The tables already build on
-  BigQuery.
+- **Cloud:** a public link and automatic deployment. The tables already build on BigQuery.
 - **Live fun-o-meter:** the score minute by minute during a match, with Redpanda (Kafka API).
 
 ## Built with Claude Code
