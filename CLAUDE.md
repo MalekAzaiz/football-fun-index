@@ -80,7 +80,9 @@ ROADMAP task does, not before.
 - `uv run poe transform-prod` - the same `dbt build` on BigQuery, after `load-bigquery`. Run it
   after changing the SQL: CI only builds on DuckDB
 - `terraform plan` / `terraform apply` in `infra/terraform/` - the Google Cloud resources
-  (ADR 0014, setup in the README there). The user runs `apply`, after reading the plan
+  (ADR 0014, setup in the README there). The user runs `apply` and creates every cloud object,
+  after reading the plan. The jobs `refresh` and `retrain` run `infra/docker/cloud_pipeline.sh`
+  on a schedule (ADR 0015): same times as the DAGs, change both
 - `uv run poe dbt-debug` - check the dbt project, profile and DuckDB connection
 When a task adds a pipeline step (ingest, dbt build, train...), add a poe task for it and
 list it here.

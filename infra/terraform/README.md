@@ -1,6 +1,8 @@
 # Google Cloud resources
 
-What Terraform creates, and why: [ADR 0014](../../docs/decisions/0014-terraform.md).
+What Terraform creates, and why: [ADR 0014](../../docs/decisions/0014-terraform.md) for the
+storage and the accounts, [ADR 0015](../../docs/decisions/0015-cloud-pipeline.md) for the scheduled
+runs.
 
 ## First time
 1. Create a Google Cloud project with billing, set a budget alert, then sign in:
@@ -15,7 +17,7 @@ What Terraform creates, and why: [ADR 0014](../../docs/decisions/0014-terraform.
    gcloud storage buckets update gs://<project>-tfstate --versioning
    ```
 3. In this folder, create two files. Git ignores them.
-   - `terraform.tfvars`, with `project_id = "<project>"`
+   - `terraform.tfvars`, with `project_id = "<project>"` and `image_tag = "v1"`
    - `backend.hcl`, with `bucket = "<project>-tfstate"`
 4. Prepare Terraform:
    ```bash
@@ -24,6 +26,24 @@ What Terraform creates, and why: [ADR 0014](../../docs/decisions/0014-terraform.
 
 If the datasets already exist, import them before the first `apply`, for example
 `terraform import 'google_bigquery_dataset.datasets["raw"]' projects/<project>/datasets/raw`.
+
+5. The jobs need an image, and the image needs a place to be stored. Create that place first:
+   ```bash
+   terraform apply "-target=google_artifact_registry_repository.images"
+   gcloud auth configure-docker europe-west1-docker.pkg.dev
+   ```
+   Then send the image (next section), run `terraform apply`, and fill the bucket:
+   ```bash
+   gcloud run jobs execute refresh --region=europe-west1 --project=<project> --wait
+   ```
+
+## New version of the code
+From the root of the project, with a new tag each time:
+```bash
+docker build --provenance=false --target app -t europe-west1-docker.pkg.dev/<project>/football-fun-index/app:v2 .
+docker push europe-west1-docker.pkg.dev/<project>/football-fun-index/app:v2
+```
+Then write this tag in `terraform.tfvars` and run `terraform apply`.
 
 ## Every change
 ```bash

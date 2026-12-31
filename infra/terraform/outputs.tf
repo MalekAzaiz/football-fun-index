@@ -7,3 +7,8 @@ output "pipeline_service_account" {
   description = "Identity of the scheduled runs."
   value       = google_service_account.pipeline.email
 }
+
+output "image" {
+  description = "Full name of the Docker image to build and push."
+  value       = local.image
+}

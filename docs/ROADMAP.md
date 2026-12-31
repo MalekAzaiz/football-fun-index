@@ -122,7 +122,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   two existing datasets without losing a table. A second `terraform plan` shows no change. The
   BigQuery load and dbt build pass when run as the service account.
 - [ ] **T5.4 CD.** GitHub Actions deploys on merge to `main`. Needs T5.5b.
-- [ ] **T5.5a Cloud pipeline.** Scheduled runs on Google Cloud, data in the bucket; ADR with the
+- [x] **T5.5a Cloud pipeline.** Scheduled runs on Google Cloud, data in the bucket; ADR with the
   monthly cost. Set a budget alert first.
   *Done when:* a run started by the schedule updates the data in the bucket without the user's
   PC, and a failed run leaves the data as it was.
