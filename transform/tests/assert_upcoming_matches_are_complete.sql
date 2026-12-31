@@ -3,7 +3,7 @@ select
     match_id,
     count(features.match_id) as feature_rows,
     count(shown.match_id) as shown_rows,
-    count(results.match_id) as results
+    count(results.match_id) as result_rows
 from {{ ref('int_upcoming_matches') }} as upcoming
 full join {{ ref('ml_upcoming_matches') }} as features using (match_id)
 full join {{ ref('fct_upcoming_matches') }} as shown using (match_id)

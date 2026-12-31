@@ -15,6 +15,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+bigquery = [
+    "dbt-bigquery>=1.12.5",
+]
 dev = [
     "httpx>=0.29.0",
     "poethepoet>=0.29",
@@ -48,4 +51,6 @@ train = "python -m ml.train"
 fit = "python -m ml.fit"
 api = "python -m uvicorn serving.api.main:app"
 dashboard = "python -m streamlit run serving/dashboard/app.py"
+load-bigquery = { cmd = "uv run --group bigquery python -m ingestion.load_bigquery", envfile = ".env" }
+transform-prod = { cmd = "uv run --group bigquery dbt build --target prod", cwd = "transform", envfile = ".env" }
 dbt-debug = { cmd = "dbt debug", cwd = "transform" }

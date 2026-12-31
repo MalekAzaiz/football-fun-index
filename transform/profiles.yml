@@ -5,3 +5,14 @@ football_fun_index:
       type: duckdb
       path: ../data/warehouse.duckdb
       threads: 1
+    # `uv run poe transform-prod` (ADR 0013). Signs in with the Google account of gcloud: no key file.
+    prod:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT', '') }}"
+      quota_project: "{{ env_var('GCP_PROJECT', '') }}"
+      dataset: football_fun_index
+      location: EU
+      threads: 8
+      # a query that would read more than 1 GB is refused, so a mistake cannot cost money
+      maximum_bytes_billed: 1000000000

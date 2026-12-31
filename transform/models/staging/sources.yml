@@ -1,5 +1,7 @@
 sources:
   - name: football_data
+    # DuckDB reads the files; for BigQuery, `ingestion/load_bigquery.py` fills this dataset
+    schema: "{{ 'raw' if target.type == 'bigquery' else 'football_data' }}"
     description: Raw match CSVs from football-data.co.uk, one dated snapshot per league and season (ADR 0003).
     tables:
       - name: matches

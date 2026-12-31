@@ -159,16 +159,17 @@ unit_tests:
         format: sql
         rows: |
           select
-              'x/fixtures/' || snapshot || '.csv' as filename, Div, Date, '15:00' as Time,
+              concat('x/fixtures/', snapshot, '.csv') as filename, Div, Date, '15:00' as Time,
               'A' as HomeTeam, 'B' as AwayTeam, odds as AvgH, odds as AvgD, odds as AvgA,
-              odds as "Avg>2.5", odds as "Avg<2.5"
-          from (values
-              ('2026-12-20T100000Z', 'SP1', '22/12/2026', '2.0'),
-              ('2026-12-29T100000Z', 'E0', '30/12/2026', '2.0'),
-              ('2026-12-29T100000Z', 'D1', '02/01/2027', null),
-              ('2026-12-29T100000Z', 'I1', '01/08/2027', '2.0'),
-              ('2026-12-29T100000Z', 'E1', '30/12/2026', '2.0')
-          ) as files (snapshot, Div, Date, odds)
+              {% if target.type == 'bigquery' %} odds as Avg_over_2_5, odds as Avg_under_2_5
+              {% else %} odds as "Avg>2.5", odds as "Avg<2.5" {% endif %}
+          from (
+              select '2026-12-20T100000Z' as snapshot, 'SP1' as Div, '22/12/2026' as Date, '2.0' as odds
+              union all select '2026-12-29T100000Z', 'E0', '30/12/2026', '2.0'
+              union all select '2026-12-29T100000Z', 'D1', '02/01/2027', null
+              union all select '2026-12-29T100000Z', 'I1', '01/08/2027', '2.0'
+              union all select '2026-12-29T100000Z', 'E1', '30/12/2026', '2.0'
+          ) as files
     expect:
       rows:
         - {league_code: E0, season_code: '2627', match_date: '2026-12-30', odds_home_win: 2.0}

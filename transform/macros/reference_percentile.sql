@@ -11,9 +11,15 @@
             sum(case when {{ is_reference }} then 1 else 0 end) over (
                 order by {{ value }} range between unbounded preceding and current row
             )
-            - sum(case when {{ is_reference }} then 1 else 0 end) over (partition by {{ value }})
-            + (sum(case when {{ is_reference }} then 1 else 0 end) over (partition by {{ value }}) + 1)
-            / 2.0
+            - {{ _reference_equal(value, is_reference) }}
+            + ({{ _reference_equal(value, is_reference) }} + 1) / 2.0
         ) / sum(case when {{ is_reference }} then 1 else 0 end) over ()
     )
+{%- endmacro %}
+
+{# Reference matches with the same value. Not `partition by`: BigQuery refuses it on decimals. #}
+{% macro _reference_equal(value, is_reference) -%}
+    sum(case when {{ is_reference }} then 1 else 0 end) over (
+                order by {{ value }} range between current row and current row
+            )
 {%- endmacro %}

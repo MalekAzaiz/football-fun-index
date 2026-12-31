@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-31 - T5.2 BigQuery target
+- Done: the same dbt project builds on DuckDB (default) and on BigQuery (target `prod`), with
+  small macros for the differences (ADR 0013). `poe load-bigquery` copies the raw snapshots,
+  `poe transform-prod` builds the tables. New dependency: `dbt-bigquery`, in an optional group.
+- Verified: on BigQuery, `dbt build --target prod` -> PASS=156. Nine tables compared match by
+  match with DuckDB: same rows, same text and dates, largest gap 0.00000000000003. On DuckDB,
+  PASS=156 and all 13 tables identical to before the change. A second load adds no row. Lint,
+  format check and 127 tests green.
+- Next: T5.3 Terraform.
+- Issues / open questions: BigQuery is not refreshed on a schedule until T5.5. CI builds on
+  DuckDB only. Billing is on for the Google Cloud project: usage is far below the free limits,
+  but a budget alert is needed before T5.3.
+
 ## 2026-12-31 - T5.1 Airflow
 - Done: two DAGs in an optional Airflow container (ADR 0012), started with
   `docker compose --profile airflow up`. `daily_ingest` refreshes the data twice a day, to follow

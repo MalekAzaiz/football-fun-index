@@ -26,4 +26,4 @@
 select '{{ name }}' as unexpected_column
 union all
 {% endfor %}
-select 'none' as unexpected_column where 1 = 0
+select 'none' as unexpected_column from (select 1 as one) as nothing where one = 0
