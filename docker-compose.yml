@@ -46,6 +46,8 @@ services:
     command: >-
       mlflow server --backend-store-uri sqlite:////app/data/mlflow/mlflow.db
       --host 0.0.0.0 --port 5000 --workers 1
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"  # background workers, not used: over 1 GB
     ports: ["127.0.0.1:${MLFLOW_PORT:-5000}:5000"]
     depends_on: *after-pipeline
 

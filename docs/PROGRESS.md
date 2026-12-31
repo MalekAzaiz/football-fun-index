@@ -26,9 +26,10 @@ Template:
 - Next: T5.2 BigQuery target.
 - Issues / open questions: the schedule needs a computer that is on, until T5.5. The API answers
   "try again" for about 30 seconds during a dbt build. A new model is served without being
-  compared with the previous one. The new CI check runs for the first time after the push. Two
-  copies of the stack at once ran out of memory in Docker (5.6 GB): MLflow alone takes 1.8 GB,
-  mostly for background workers that are not used.
+  compared with the previous one. The new CI check runs for the first time after the push.
+- Fixed after the merge: Docker (5.6 GB) ran out of memory with two copies of the stack. MLflow
+  and Airflow started background workers that are not used. Without them, MLflow takes 0.4 GB
+  instead of 1.8, and the whole stack about 1.7 GB. Both DAGs pass, and every page answers.
 
 ## 2026-12-31 - T4.5 README for recruiters
 - Done: a new README with the pitch, the skills shown, how fun is defined, the results against
