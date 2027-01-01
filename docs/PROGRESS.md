@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2027-01-01 - T5.6, T5.7 and T5.8 Filters, version and teams page
+- Done: the upcoming matches have filters by league, day and team (T5.6). The dashboard shows its
+  version, the last data run and the training date of the model, and the API has a new address,
+  `/model` (T5.7). The new page "Most fun teams" ranks the teams from calm to fun and explains each
+  one, with the club logos (T5.8, ADR 0018). New tables: `fct_last_data_run` and
+  `fct_team_fun_trend`. Version 1.1.0.
+- Verified: on the public page, in a real browser: the filters alone and together, a team found by
+  name, its place, and the stats of its matches. The version links to the commit online, the data
+  date is the start of the run, and the training date is the one in the model registry. The figures
+  of Crystal Palace match a separate SQL query. The new teams table passes its tests on BigQuery.
+  Lint, format check and 161 tests green.
+- Next: Phase 5 is complete again. T6.1 is next, and optional.
+- Issues / open questions: one click on a match did nothing during the checks, and it did not happen
+  again in seven more tries. `retrain` runs on Google Cloud for the first time on Tuesday 5 January.
+  Nobody is warned if a scheduled run fails (in the Backlog).
+
 ## 2027-01-01 - T5.4 CD
 - Done: each push to `main` with green checks deploys the new version (ADR 0017). GitHub Actions
   signs in to Google without a key, as the account `deployer`, which has few rights. GitHub chooses
