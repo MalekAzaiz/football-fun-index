@@ -8,9 +8,8 @@ import altair as alt
 import pandas as pd
 from PIL import Image, ImageDraw
 
-LOGO_FOLDER = (
-    Path(__file__).resolve().parents[2] / "data" / "logos"
-)  # not in Git: trademarks of the clubs
+# One file per official team name. The logos belong to the clubs (see the README).
+LOGO_FOLDER = Path(__file__).resolve().parent / "logos"
 LOGO_PIXELS = 56
 LISTED_TEAMS = 10
 # The chosen team, then the one it is compared with. Checked for colour blindness, on light and

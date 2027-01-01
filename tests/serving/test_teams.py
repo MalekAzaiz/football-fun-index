@@ -6,6 +6,7 @@ import pandas as pd
 from PIL import Image
 
 from serving.dashboard.teams import (
+    LOGO_FOLDER,
     clicked_team,
     listed_teams,
     load_logos,
@@ -77,6 +78,13 @@ def test_a_click_gives_its_team_and_an_empty_click_gives_none() -> None:
     assert clicked_team({"selection": {"clicked": [{"team": "Lens"}]}}) == "Lens"
     assert clicked_team({"selection": {"clicked": []}}) is None
     assert clicked_team({"selection": {}}) is None
+
+
+def test_each_logo_has_the_official_name_of_a_team() -> None:
+    names = set(pd.read_csv("transform/seeds/team_names.csv")["team_name"])
+    logos = {path.stem for path in LOGO_FOLDER.glob("*.png")}
+    assert logos
+    assert logos <= names
 
 
 def test_logos_are_optional(tmp_path: Path) -> None:
