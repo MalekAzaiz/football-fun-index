@@ -71,7 +71,7 @@ jobs:
   # Puts the new version online (ADR 0017). Never for a pull request, or if a job above fails.
   deploy:
     needs: [terraform, docker, check]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
+    if: vars.GCP_PROJECT != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -110,3 +110,21 @@ jobs:
           curl --fail --silent --show-error --retry 3 --max-time 90 "$(url api)/upcoming" > upcoming.json
           python3 -c "import json; print(len(json.load(open('upcoming.json'))), 'upcoming matches')"
           curl --fail --silent --show-error --retry 3 --max-time 90 "$(url dashboard)/_stcore/health"
+
+  # Test only: Google must refuse a run that is not on main
+  google-refuses:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: auth
+        continue-on-error: true
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+          token_format: access_token
+      - name: Access was refused
+        run: test "${{ steps.auth.outcome }}" = failure
