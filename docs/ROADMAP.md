@@ -126,7 +126,7 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   monthly cost. Set a budget alert first.
   *Done when:* a run started by the schedule updates the data in the bucket without the user's
   PC, and a failed run leaves the data as it was.
-- [ ] **T5.5b Public link.** API and dashboard on Cloud Run (GCP), monthly cost in the ADR. Do it
+- [x] **T5.5b Public link.** API and dashboard on Cloud Run (GCP), monthly cost in the ADR. Do it
   before T5.4.
   *Done when:* a public link shows the dashboard with the upcoming matches, refreshed without
   the user's PC.

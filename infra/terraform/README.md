@@ -2,7 +2,7 @@
 
 What Terraform creates, and why: [ADR 0014](../../docs/decisions/0014-terraform.md) for the
 storage and the accounts, [ADR 0015](../../docs/decisions/0015-cloud-pipeline.md) for the scheduled
-runs.
+runs, [ADR 0016](../../docs/decisions/0016-public-app.md) for the public app and its cost.
 
 ## First time
 1. Create a Google Cloud project with billing, set a budget alert, then sign in:
@@ -44,6 +44,14 @@ docker build --provenance=false --target app -t europe-west1-docker.pkg.dev/<pro
 docker push europe-west1-docker.pkg.dev/<project>/football-fun-index/app:v2
 ```
 Then write this tag in `terraform.tfvars` and run `terraform apply`.
+
+## Take the app offline at once
+If the cost or the traffic is a problem, close the public access:
+```bash
+gcloud run services remove-iam-policy-binding dashboard --region=europe-west1 --project=<project> --member=allUsers --role=roles/run.invoker
+gcloud run services remove-iam-policy-binding api --region=europe-west1 --project=<project> --member=allUsers --role=roles/run.invoker
+```
+`terraform apply` opens it again.
 
 ## Every change
 ```bash

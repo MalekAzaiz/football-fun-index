@@ -12,7 +12,7 @@ COLUMNS = ["match_id", "league", "home_team", "away_team", "kickoff", "predicted
 
 
 class ApiNotReady(Exception):
-    """The API gives no predictions. The message says what to do."""
+    """The API gives no predictions. The message is for the log: it says what to do."""
 
 
 def api_url() -> str:

@@ -3,6 +3,7 @@
 Run it with `uv run poe dashboard`.
 """
 
+import logging
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,8 @@ DEFINITION_URL = (
     "docs/decisions/0004-fun-score-definition.md"
 )
 CACHE_SECONDS = 600
+logger = logging.getLogger(__name__)
+
 UPCOMING_CACHE_SECONDS = 60  # short: matches leave the list at kickoff
 CATEGORIES = {
     "action_score": ("Action", "Did a lot happen?"),
@@ -54,23 +57,22 @@ def _cached_upcoming(url: str) -> pd.DataFrame:
 
 
 def get_matches() -> pd.DataFrame:
-    """Return every past match, or show what to do and stop the page."""
+    """Return every past match, or say that they are not ready and stop the page."""
     return _read_or_stop(_cached_matches)
 
 
 def get_previews() -> pd.DataFrame:
-    """Return what was known before each match, or show what to do and stop the page."""
+    """Return what was known before each match, or say it is not ready and stop the page."""
     return _read_or_stop(_cached_previews)
 
 
 def _read_or_stop(read: Callable[[Path], pd.DataFrame]) -> pd.DataFrame:
     try:
         return read(warehouse_path())
-    except WarehouseNotReady:
-        st.error(
-            "The data is not ready. Run `uv run poe ingest`, then `uv run poe transform`, "
-            "and reload this page."
-        )
+    except WarehouseNotReady as error:
+        # the page is for visitors, the log is for us
+        logger.error("%s: run `uv run poe ingest`, then `uv run poe transform`", error)
+        st.error("The data is not ready yet. Please come back in a few minutes.")
     except WarehouseBusy:
         st.error("The database is being updated. Try again in a few seconds.")
     st.stop()
@@ -160,7 +162,8 @@ def upcoming_page() -> None:
     try:
         matches = _cached_upcoming(api_url())
     except ApiNotReady as error:
-        st.error(str(error))
+        logger.error("%s", error)
+        st.error("The predictions are not available right now. Please try again in a minute.")
         _footer()
         return
 
@@ -169,7 +172,7 @@ def upcoming_page() -> None:
     )
     found = matches if league is None else matches[matches["league"] == league]
     if found.empty:
-        st.info("No upcoming match for now. `uv run poe ingest` fetches the next ones.")
+        st.info("No upcoming match for now. New ones appear when their fixtures are published.")
     else:
         st.caption(
             "The most fun first, as predicted before kickoff. Predictions stay close to 50, "

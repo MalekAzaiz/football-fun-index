@@ -247,18 +247,23 @@ def test_no_upcoming_match(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "No upcoming match for now." in texts(app)
 
 
-def test_api_off_says_what_to_run(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_api_off(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
     app = open_upcoming(monkeypatch, ApiNotReady("Run `uv run poe api`."))
     assert not app.exception
-    assert app.error[0].value == "Run `uv run poe api`."
+    assert "Please try again" in app.error[0].value
+    assert "uv run" not in texts(app)
+    assert "uv run poe api" in caplog.text
 
 
-def test_missing_database(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_missing_database(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     monkeypatch.setenv("WAREHOUSE_PATH", str(tmp_path / "missing.duckdb"))
     app = open_app()
     assert not app.exception
-    assert "uv run poe ingest" in texts(app)
-    assert "uv run poe transform" in texts(app)
+    assert "The data is not ready yet." in texts(app)
+    assert "uv run" not in texts(app)
+    assert "uv run poe transform" in caplog.text
 
 
 def test_locked_database(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -56,9 +56,9 @@ def test_no_match(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "rank" in matches
 
 
-def test_api_without_model_says_what_to_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    answer(monkeypatch, '{"detail": "No model yet: run `uv run poe fit`."}', status=503)
-    with pytest.raises(ApiNotReady, match="uv run poe fit"):
+def test_api_without_model_says_why(monkeypatch: pytest.MonkeyPatch) -> None:
+    answer(monkeypatch, '{"detail": "No model yet."}', status=503)
+    with pytest.raises(ApiNotReady, match="No model yet"):
         load_upcoming(URL)
 
 
