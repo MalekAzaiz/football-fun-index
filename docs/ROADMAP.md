@@ -139,6 +139,10 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   the training date of the model.
   *Done when:* the public page shows the version with a link to the code online, the time of the
   last data run and the training date of the model, and each one matches the real value.
+- [ ] **T5.8 Most fun teams.** A page that ranks the teams from calm to fun over the chosen
+  seasons, and explains each one: its trend, its categories and its matches.
+  *Done when:* on the public page, a visitor can find any team by name, see its place, and open
+  the stats of its matches. The figures match a separate SQL query.
 
 ## Phase 6 - Live fun-o-meter
 Needs minute-by-minute events, which football-data.co.uk does not have. The source is
@@ -164,8 +168,5 @@ chosen in T6.1.
 - External validation of the label (post-match discussion volume, ratings).
 - dbt target on Databricks Free Edition, to show the same project on a third platform. Not for
   hosting: its apps stop after 24 hours, and its internet access is limited.
-- A chart of the most entertaining teams over time, if possible with their logos (check the rights
-  first). Over the seasons, with a two-ended slider for the start and the end. To discuss before
-  planning: how to measure a team, how many teams.
 - An email when a scheduled run fails on Google Cloud. Today, only the date on the dashboard shows
   it.
