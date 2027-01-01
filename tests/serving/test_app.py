@@ -1,6 +1,7 @@
 """The dashboard pages, run by Streamlit's own test tool on an invented database."""
 
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -45,7 +46,7 @@ def texts(app: AppTest) -> str:
     return "\n".join(element.value for element in elements)
 
 
-def choose(app: AppTest, label: str, value: str) -> AppTest:
+def choose(app: AppTest, label: str, value: str | date) -> AppTest:
     box = next(box for box in app.selectbox if box.label == label)
     return box.select(value).run()
 
@@ -218,6 +219,24 @@ def test_upcoming_matches_are_ranked_and_filtered(monkeypatch: pytest.MonkeyPatc
     assert list(app.dataframe[0].value["match_name"]) == names
     app = choose(app, "League", "Serie A")
     assert list(app.dataframe[0].value["match_name"]) == names[1:]
+    assert list(app.dataframe[0].value["rank"]) == [2]  # the rank among all the matches
+
+
+def test_upcoming_filters_combine(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = open_upcoming(monkeypatch, upcoming_matches())
+    assert options(app, "Day") == ["Wed 30 Dec"]  # no day for the match without a kickoff time
+    app = choose(app, "Day", date(2026, 12, 30))
+    assert list(app.dataframe[0].value["match_name"]) == ["Aston Villa v Liverpool"]
+    app = choose(app, "Team", "Liverpool")
+    assert list(app.dataframe[0].value["match_name"]) == ["Aston Villa v Liverpool"]
+    app = choose(app, "Team", "Roma")
+    assert not app.exception
+    assert "No match fits these filters." in texts(app)
+
+
+def test_upcoming_teams_follow_the_league(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = choose(open_upcoming(monkeypatch, upcoming_matches()), "League", "Serie A")
+    assert options(app, "Team") == ["Lazio", "Roma"]
 
 
 def test_clicked_upcoming_match_shows_form_and_odds(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,13 +1,13 @@
 """Asking the API for the upcoming matches. No real call: `requests.get` is replaced."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 import pandas as pd
 import pytest
 import requests
 
 from serving.api.schemas import Prediction
-from serving.dashboard.upcoming import ApiNotReady, api_url, load_upcoming
+from serving.dashboard.upcoming import ApiNotReady, api_url, filter_upcoming, load_upcoming
 
 URL = "http://api.test"
 
@@ -87,3 +87,34 @@ def test_address_can_be_replaced(monkeypatch: pytest.MonkeyPatch) -> None:
     assert api_url() == "http://127.0.0.1:8000"
     monkeypatch.setenv("API_URL", "http://api:8000/")
     assert api_url() == "http://api:8000"
+
+
+SATURDAY, SUNDAY = date(2027, 1, 2), date(2027, 1, 3)
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        ({}, ["brest", "lille", "villa", "no time"]),
+        ({"league": "Ligue 1"}, ["brest", "lille"]),
+        ({"day": SATURDAY}, ["brest", "villa"]),
+        ({"team": "Marseille"}, ["brest"]),  # away
+        ({"team": "Lille"}, ["lille"]),  # home
+        ({"league": "Ligue 1", "day": SATURDAY, "team": "Brest"}, ["brest"]),
+        ({"day": SUNDAY, "team": "Brest"}, []),
+    ],
+)
+def test_filters(filters: dict[str, object], expected: list[str]) -> None:
+    matches = pd.DataFrame(
+        {
+            "match_id": ["brest", "lille", "villa", "no time"],
+            "league": ["Ligue 1", "Ligue 1", "Premier League", "Serie A"],
+            "home_team": ["Brest", "Lille", "Aston Villa", "Roma"],
+            "away_team": ["Marseille", "Strasbourg", "Liverpool", "Lazio"],
+            # late on Saturday is still Saturday
+            "kickoff": pd.to_datetime(
+                ["2027-01-02 23:59", "2027-01-03 00:00", "2027-01-02 12:30", None]
+            ),
+        }
+    )
+    assert list(filter_upcoming(matches, **filters)["match_id"]) == expected

@@ -5,6 +5,7 @@ Run it with `uv run poe dashboard`.
 
 import logging
 from collections.abc import Callable, Mapping
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,7 @@ from serving.dashboard.data import (
 )
 from serving.dashboard.explain import explain_score
 from serving.dashboard.preview import compare_form, result_chances, warn_short_form
-from serving.dashboard.upcoming import ApiNotReady, api_url, load_upcoming
+from serving.dashboard.upcoming import ApiNotReady, api_url, filter_upcoming, load_upcoming
 
 DEFINITION_URL = (
     "https://github.com/MalekAzaiz/football-fun-index/blob/main/"
@@ -167,12 +168,31 @@ def upcoming_page() -> None:
         _footer()
         return
 
-    league = st.selectbox(
+    league_box, day_box, team_box = st.columns(3)
+    league = league_box.selectbox(
         "League", sorted(matches["league"].unique()), index=None, placeholder="All leagues"
     )
-    found = matches if league is None else matches[matches["league"] == league]
-    if found.empty:
+    day = day_box.selectbox(
+        "Day",
+        sorted(matches["kickoff"].dropna().dt.date.unique()),
+        index=None,
+        placeholder="All days",
+        format_func=_short_day,
+        key="upcoming_day",  # keeps the day when the matches of another one kick off
+    )
+    team = team_box.selectbox(
+        "Team",
+        _teams(filter_upcoming(matches, league)),
+        index=None,
+        placeholder="All teams",
+        key="upcoming_team",  # keeps the team when the league changes its options
+    )
+
+    found = filter_upcoming(matches, league, day, team)
+    if matches.empty:
         st.info("No upcoming match for now. New ones appear when their fixtures are published.")
+    elif found.empty:
+        st.info("No match fits these filters.")
     else:
         st.caption(
             "The most fun first, as predicted before kickoff. Predictions stay close to 50, "
@@ -297,6 +317,10 @@ def _seasons(matches: pd.DataFrame) -> list[str]:
 
 def _teams(matches: pd.DataFrame) -> list[str]:
     return sorted(set(matches["home_team"]) | set(matches["away_team"]))
+
+
+def _short_day(day: date) -> str:
+    return f"{day:%a} {day.day} {day:%b}"
 
 
 def _footer() -> None:
