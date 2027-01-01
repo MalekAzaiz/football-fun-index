@@ -1,6 +1,7 @@
 """Ask the prediction API for the upcoming matches (ADR 0010)."""
 
 import os
+from datetime import date
 
 import pandas as pd
 import requests
@@ -42,3 +43,23 @@ def load_upcoming(url: str) -> pd.DataFrame:
         match_name=matches["home_team"] + " v " + matches["away_team"],
         rank=ranks.astype(int),
     )
+
+
+def filter_upcoming(
+    matches: pd.DataFrame,
+    league: str | None = None,
+    day: date | None = None,
+    team: str | None = None,
+) -> pd.DataFrame:
+    """Keep the matches that fit every given filter. Ranks do not change.
+
+    A match without a known kickoff has no day.
+    """
+    keep = pd.Series(True, index=matches.index)
+    if league is not None:
+        keep &= matches["league"] == league
+    if day is not None:
+        keep &= matches["kickoff"].dt.date == day
+    if team is not None:
+        keep &= (matches["home_team"] == team) | (matches["away_team"] == team)
+    return matches[keep]
