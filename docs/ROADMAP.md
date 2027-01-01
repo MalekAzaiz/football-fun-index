@@ -132,6 +132,9 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   before T5.4.
   *Done when:* a public link shows the dashboard with the upcoming matches, refreshed without
   the user's PC.
+- [ ] **T5.6 Filters for upcoming matches.** By league, day and team.
+  *Done when:* the public page filters the upcoming matches by league, day and team, alone or
+  together.
 
 ## Phase 6 - Live fun-o-meter
 Needs minute-by-minute events, which football-data.co.uk does not have. The source is
