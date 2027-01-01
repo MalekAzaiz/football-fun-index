@@ -351,6 +351,41 @@ models:
         description: When the build started, in UTC.
         data_tests: [not_null]
 
+  - name: fct_team_fun_trend
+    description: >
+      One row per team and match, with the average fun score of its latest 5 matches. Both teams
+      of a match get its score, so a team also depends on its opponents. Two tests in `tests/`
+      check that each match has its two teams, and recompute the average.
+    columns:
+      - name: match_id
+        description: The match. Once for each of its two teams.
+        data_tests: [not_null]
+      - name: team
+        description: Official team name.
+        data_tests: [not_null]
+      - name: league_name
+        description: League of the match.
+        data_tests: [not_null]
+      - name: season
+        description: For example 2025/26.
+        data_tests: [not_null]
+      - name: match_date
+        description: Day of the match.
+        data_tests: [not_null]
+      - name: match_name
+        description: Both teams and the final score.
+        data_tests: [not_null]
+      - name: fun_score
+        description: Fun score of the match, from 0 to 100. An average match scores 50.
+        data_tests: [not_null]
+      - name: spell
+        description: Goes up by 1 when the club comes back from another division.
+        data_tests: [not_null]
+      - name: trend_fun_score
+        description: >
+          Average fun score of the latest 5 matches of the spell, this one included. Empty before
+          the 5th.
+
 unit_tests:
   - name: fun_score_percentiles_and_limit
     description: >

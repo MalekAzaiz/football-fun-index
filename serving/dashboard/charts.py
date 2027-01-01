@@ -13,6 +13,11 @@ import pandas as pd
 COLORS = {"home": "#3987e5", "draw": "#8c8c8c", "away": "#d95926"}
 TRACK = "rgba(140, 140, 140, 0.25)"
 SMALL = "font-size:0.875rem"
+# A thin line at 50, white on a dark page and black on a light one
+MIDDLE = (
+    '<div style="position:absolute;left:50%;top:-3px;bottom:-3px;'
+    'border-left:1px solid currentColor"></div>'
+)
 
 
 def form_bars(form: pd.DataFrame) -> str:
@@ -53,6 +58,15 @@ def chances_bar(chances: pd.DataFrame) -> str:
     )
 
 
+def score_bar(score: int) -> str:
+    """Draw a score from 0 to 100, with a line at 50."""
+    return (
+        f'<div style="position:relative;height:0.5rem;background:{TRACK}">'
+        f'<div style="height:100%;width:{score}%;background:{COLORS["home"]}"></div>'
+        f"{MIDDLE}</div>"
+    )
+
+
 def _bar(row: pd.Series) -> str:
     """Draw one bar on its track, with a line in the middle, and explain it on hover."""
     start = "right" if row["side"] == "home" else "left"
@@ -61,8 +75,7 @@ def _bar(row: pd.Series) -> str:
         f'style="position:relative;height:0.8rem;background:{TRACK}">'
         f'<div style="position:absolute;{start}:0;height:100%;width:{row["percentile"]:.1f}%;'
         f'background:{COLORS[row["side"]]}"></div>'
-        '<div style="position:absolute;left:50%;top:-3px;bottom:-3px;'
-        'border-left:1px solid currentColor"></div></div>'
+        f"{MIDDLE}</div>"
     )
 
 

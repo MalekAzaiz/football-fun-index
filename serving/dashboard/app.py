@@ -13,8 +13,9 @@ from typing import Any
 
 import pandas as pd
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
-from serving.dashboard.charts import chances_bar, form_bars
+from serving.dashboard.charts import chances_bar, form_bars, score_bar
 from serving.dashboard.data import (
     WarehouseBusy,
     WarehouseNotReady,
@@ -22,11 +23,24 @@ from serving.dashboard.data import (
     load_last_run,
     load_matches,
     load_previews,
+    load_team_trends,
     rank_by_fun,
     warehouse_path,
 )
 from serving.dashboard.explain import explain_score
 from serving.dashboard.preview import compare_form, result_chances, warn_short_form
+from serving.dashboard.teams import (
+    LISTED_TEAMS,
+    clicked_team,
+    listed_teams,
+    load_logos,
+    rank_teams,
+    ranking_chart,
+    team_matches,
+    team_profiles,
+    trend_chart,
+    trend_points,
+)
 from serving.dashboard.upcoming import (
     ApiNotReady,
     api_url,
@@ -35,6 +49,7 @@ from serving.dashboard.upcoming import (
     load_upcoming,
 )
 
+DEFAULT_LEAGUES = ["Premier League", "La Liga"]  # of the teams page
 PROJECT_FILE = Path(__file__).resolve().parents[2] / "pyproject.toml"
 REPOSITORY_URL = "https://github.com/MalekAzaiz/football-fun-index"
 DEFINITION_URL = (
@@ -66,6 +81,16 @@ def _cached_previews(path: Path) -> pd.DataFrame:
 @st.cache_data(ttl=UPCOMING_CACHE_SECONDS, show_spinner="Asking for predictions...")
 def _cached_upcoming(url: str) -> pd.DataFrame:
     return load_upcoming(url)
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner="Loading teams...")
+def _cached_team_trends(path: Path) -> pd.DataFrame:
+    return load_team_trends(path)
+
+
+@st.cache_data(show_spinner=False)
+def _cached_logos() -> dict[str, str]:
+    return load_logos()
 
 
 @st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
@@ -176,6 +201,168 @@ def find_match_page() -> None:
             else:
                 show_match(selected)
     _footer()
+
+
+def teams_page() -> None:
+    """Rank the teams from calm to fun, and tell the story of the one that is clicked."""
+    st.title("Most fun teams")
+    teams = _read_or_stop(_cached_team_trends)
+
+    league_box, seasons_box = st.columns(2, gap="large")
+    leagues = league_box.multiselect(
+        "Leagues",
+        sorted(teams["league_name"].unique()),
+        default=DEFAULT_LEAGUES,
+        placeholder="All leagues",
+    )
+    period = _choose_period(seasons_box, sorted(teams["season"].unique()))
+    if not period:
+        st.info("Pull the two ends of the slider apart to choose at least one season.")
+        _footer()
+        return
+    searched = st.multiselect(
+        "Search teams by name",
+        sorted(teams["team"].unique()),
+        max_selections=LISTED_TEAMS,
+        placeholder="One or several teams, from any league",
+    )
+    everywhere = bool(searched) or not leagues
+    in_leagues = teams if everywhere else teams[teams["league_name"].isin(leagues)]
+    ranking = rank_teams(in_leagues, period)
+    found = ranking[ranking["team"].isin(searched)] if searched else ranking
+    missing = [team for team in searched if team not in set(found["team"])]
+    if missing:
+        st.caption(f"Not in the top leagues in all these seasons: {', '.join(missing)}.")
+    if found.empty:
+        st.info("No team to show. Try other teams, leagues or seasons.")
+        _footer()
+        return
+
+    # The chosen team lives in the "Investigate a team" box. A click on the ranking changes it.
+    if st.session_state.get("team") not in set(found["team"]):
+        st.session_state["team"] = found["team"].iloc[0]
+    ranking_side, team_side = st.columns(2, gap="large")
+    with ranking_side:
+        _show_ranking(ranking, found)
+    with team_side:
+        _show_team(in_leagues, period, ranking, found)
+    with st.expander(f"All {len(ranking)} teams"):
+        _show_all_teams(ranking)
+    st.caption(
+        "Only teams that played every season of the period are ranked. Over one season, a gap of "
+        "5 points between two teams can be luck. A team also depends on its opponents."
+    )
+    _footer()
+
+
+def _choose_period(box: DeltaGenerator, seasons: list[str]) -> list[str]:
+    """Let the visitor choose seasons with a slider, and return them. It opens on the last one.
+
+    The ends are the summers around the seasons. With the seasons themselves, both ends would
+    start on the last one, and neither could be dragged.
+    """
+    first_years = [int(season[:4]) for season in seasons]
+    summers = [*first_years, first_years[-1] + 1]
+    start, end = box.select_slider(
+        "Seasons",
+        options=summers,
+        value=(summers[-2], summers[-1]),
+        format_func=lambda year: f"Summer {year}",
+    )
+    return [
+        season for season, year in zip(seasons, first_years, strict=True) if start <= year < end
+    ]
+
+
+def _show_ranking(ranking: pd.DataFrame, found: pd.DataFrame) -> None:
+    chosen = st.session_state["team"]
+    order = st.segmented_control("Show", ["Most fun", "Calmest"], default="Most fun", required=True)
+    listed = listed_teams(found, chosen, calmest=order == "Calmest")
+    key = f"ranking {chosen}"  # a new chart for each team, so that every click counts
+    st.altair_chart(
+        ranking_chart(listed, ranking, chosen, _cached_logos()),
+        key=key,
+        on_select=lambda: _choose_clicked_team(key),
+    )
+    st.caption("Click a team to see its story. The dashed line is an average match: 50.")
+
+
+def _choose_clicked_team(key: str) -> None:
+    team = clicked_team(st.session_state[key])
+    if team is not None:
+        st.session_state["team"] = team
+
+
+def _show_team(
+    teams: pd.DataFrame, period: list[str], ranking: pd.DataFrame, found: pd.DataFrame
+) -> None:
+    team_box, compare_box = st.columns(2)
+    team = team_box.selectbox("Investigate a team", list(found["team"]), key="team")
+    others = sorted(set(teams["team"]) - {team})
+    compared = compare_box.selectbox(
+        "Compare with", others, index=None, placeholder="Another team", key="compared_team"
+    )
+    place = ranking[ranking["team"] == team].iloc[0]
+    st.subheader(f"{team}: {place['avg_fun_score']:.1f}, number {place['rank']} of {len(ranking)}")
+
+    shown = [name for name in (team, compared) if name]
+    points = trend_points(teams, period, shown)
+    st.caption("Average fun score of the last 5 matches")
+    if not points.empty:
+        st.altair_chart(trend_chart(points, _cached_logos()))
+    missing = [name for name in shown if name not in set(points["team"])]
+    if missing:
+        st.caption(f"No line yet, fewer than 5 matches: {', '.join(missing)}.")
+
+    ranked = list(ranking["team"])
+    _show_profile(team_profiles(teams, get_matches(), period, ranked, list(CATEGORIES)), team)
+
+    order_box, count_box = st.columns(2)
+    order = order_box.segmented_control(
+        f"Matches of {team}", ["Most fun", "Latest"], default="Most fun", required=True
+    )
+    count = count_box.number_input("How many", min_value=1, max_value=50, value=3)
+    st.caption("Click a match for its stats.")
+    selected = _pick_match(
+        team_matches(teams, period, team, latest=order == "Latest", count=count),
+        ["match_name", "match_date", "fun_score"],
+        key=f"matches {team} {period} {order} {count}",
+    )
+    if selected is not None:
+        matches = get_matches()
+        show_match(matches[matches["match_id"] == selected["match_id"]].iloc[0])
+
+
+def _show_profile(profiles: pd.DataFrame, team: str) -> None:
+    """Show what the fun of a team is made of, and its place among the ranked teams."""
+    profile = profiles.loc[team]
+    places = profiles.rank(method="min", ascending=False).loc[team]
+    st.markdown(f"**What is the fun of {team} made of?**")
+    for column, (name, question) in CATEGORIES.items():
+        score = round(profile[column])
+        text = f"{name}: **{score}**, number {places[column]:.0f}"
+        _score_bar(text, question, score)
+    fun = [
+        f"{place} {profile[column]:.1f}"
+        for place, column in (("at home", "home_fun"), ("away", "away_fun"))
+        if pd.notna(profile[column])
+    ]
+    st.markdown(f"{profile['total_goals']:.1f} goals per match. Average fun: {', '.join(fun)}.")
+
+
+def _show_all_teams(ranking: pd.DataFrame) -> None:
+    st.dataframe(
+        ranking.assign(logo=ranking["team"].map(_cached_logos())),
+        hide_index=True,
+        column_order=["rank", "logo", "team", "avg_fun_score", "matches"],
+        column_config={
+            "rank": st.column_config.NumberColumn("#", width=40),
+            "logo": st.column_config.ImageColumn("", width=40),
+            "team": "Team",
+            "avg_fun_score": st.column_config.NumberColumn("Fun", format="%.1f"),
+            "matches": "Matches",
+        },
+    )
 
 
 def upcoming_page() -> None:
@@ -291,11 +478,15 @@ def show_match(match: Mapping[str, Any]) -> None:
     st.metric("Fun score, out of 100", f"{match['fun_score']:.1f}")
     for column, (name, question) in CATEGORIES.items():
         score = round(match[column])
-        text_side, bar_side = st.columns([1, 2], vertical_alignment="center")
-        text_side.markdown(f"{name}: **{score}**", help=question)
-        bar_side.progress(score)
+        _score_bar(f"{name}: **{score}**", question, score)
     st.markdown(f"**Why this score?** {explain_score(match)}")
     show_before_kickoff(match)
+
+
+def _score_bar(text: str, question: str, score: int) -> None:
+    text_side, bar_side = st.columns([1, 2], vertical_alignment="center")
+    text_side.markdown(text, help=question)
+    bar_side.html(score_bar(score))
 
 
 def _pick_match(matches: pd.DataFrame, columns: list[str], key: str) -> pd.Series | None:
@@ -384,6 +575,7 @@ def main() -> None:
     pages = [
         st.Page(most_fun_page, title="Most fun matches", default=True),
         st.Page(find_match_page, title="Find a match"),
+        st.Page(teams_page, title="Most fun teams"),
         st.Page(upcoming_page, title="Upcoming matches"),
     ]
     st.navigation(pages, position="top").run()

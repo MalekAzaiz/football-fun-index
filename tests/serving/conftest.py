@@ -76,6 +76,18 @@ def warehouse(tmp_path: Path) -> Path:
             "create table fct_match_preview as "
             f"select * from (values {PREVIEW_ROWS}) as t ({PREVIEW_COLUMNS})"
         )
+        # invented trends: Sevilla has too few matches to have one
+        connection.execute("""
+            create table fct_team_fun_trend as
+            select
+                match_id, team, league_name, season, match_date, match_name, fun_score, 0 as spell,
+                case when team != 'Sevilla' then fun_score end as trend_fun_score
+            from (
+                select *, home_team as team from fct_match_dashboard
+                union all
+                select *, away_team as team from fct_match_dashboard
+            )
+        """)
         connection.execute(
             "create table fct_last_data_run as "
             "select timestamp '2026-07-01 17:01:30' as started_at_utc"

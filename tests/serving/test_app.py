@@ -152,7 +152,9 @@ def test_match_details(warehouse: Path) -> None:
     matches = load_matches(warehouse)
     levante = matches[matches["match_id"] == "levante"].iloc[0]
     assert explain_score(levante) in texts(app)
-    form, chances = (element.proto.body for element in app.get("html"))
+    *categories, form, chances = (element.proto.body for element in app.get("html"))
+    widths = ["width:95%", "width:59%", "width:28%", "width:96%"]
+    assert all(width in bar for width, bar in zip(widths, categories, strict=True))
     assert "Levante: higher than about 42% of teams" in form
     assert "Barcelona 82%" in chances
     assert "3 goals or more: **75%**" in texts(app)
@@ -167,7 +169,7 @@ def test_match_without_form_or_odds() -> None:
 
     app = AppTest.from_function(details, default_timeout=SLOW_FIRST_RUN).run()
     assert not app.exception
-    assert len(app.get("html")) == 1  # the form, but no chances
+    assert len(app.get("html")) == 4 + 1  # the categories and the form, but no chances
     assert "Few earlier matches (Tottenham: 0 of 5)" in texts(app)
     assert "No odds for this match." in texts(app)
 
@@ -181,7 +183,7 @@ def test_match_without_preview() -> None:
 
     app = AppTest.from_function(details, default_timeout=SLOW_FIRST_RUN).run()
     assert not app.exception
-    assert not app.get("html")
+    assert len(app.get("html")) == 4  # the categories only
     assert "No team form for this match yet." in texts(app)
 
 
@@ -338,3 +340,92 @@ def test_pages_credit_the_source_and_link_the_definition(open_page) -> None:
     page = texts(open_page())
     assert "https://www.football-data.co.uk" in page
     assert "docs/decisions/0004-fun-score-definition.md" in page
+
+
+def open_teams() -> AppTest:
+    def page() -> None:
+        from serving.dashboard.app import teams_page
+
+        teams_page()
+
+    return AppTest.from_function(page, default_timeout=SLOW_FIRST_RUN).run()
+
+
+def test_teams_page_follows_the_season_slider() -> None:
+    app = open_teams()
+    assert not app.exception
+    assert app.select_slider[0].value == (2026, 2027)  # the last season, with the ends apart
+    assert options(app, "Investigate a team") == ["Arsenal", "Chelsea", "Barcelona", "Levante"]
+    app = app.select_slider[0].set_range(2024, 2027).run()
+    assert options(app, "Investigate a team") == ["Chelsea"]  # alone in all three seasons
+    assert "Chelsea: 79.8, number 1 of 1" in texts(app)
+    app = app.select_slider[0].set_range(2026, 2026).run()
+    assert "Pull the two ends of the slider apart" in texts(app)
+
+
+def test_teams_page_lists_the_chosen_matches_of_the_team() -> None:
+    app = open_teams().select_slider[0].set_range(2024, 2027).run()
+    assert list(app.dataframe[0].value["match_name"]) == [
+        "Tottenham 3-4 Chelsea",
+        "Arsenal 2-1 Chelsea",
+        "Chelsea 2-1 Arsenal",
+    ]
+    app = app.number_input[0].set_value(1).run()
+    assert list(app.dataframe[0].value["match_name"]) == ["Tottenham 3-4 Chelsea"]
+    app = app.button_group[1].set_value("Latest").run()
+    assert list(app.dataframe[0].value["match_name"]) == ["Arsenal 2-1 Chelsea"]
+
+
+def test_teams_page_compares_two_teams() -> None:
+    app = open_teams().select_slider[0].set_range(2025, 2027).run()
+    app = choose(choose(app, "Investigate a team", "Levante"), "Compare with", "Sevilla")
+    assert not app.exception
+    assert "Levante: 45.0, number 3 of 4" in texts(app)
+    assert "No line yet, fewer than 5 matches: Sevilla." in texts(app)
+
+
+def test_teams_page_filters_by_several_leagues() -> None:
+    app = open_teams()
+    assert app.multiselect[0].value == ["Premier League", "La Liga"]
+    everyone = ["Arsenal", "Chelsea", "Barcelona", "Levante"]
+    assert options(app, "Investigate a team") == everyone
+    app = app.multiselect[0].unselect("Premier League").run()
+    assert options(app, "Investigate a team") == ["Barcelona", "Levante"]
+    app = app.multiselect[0].unselect("La Liga").run()
+    assert options(app, "Investigate a team") == everyone  # no choice means all leagues
+
+
+def test_teams_page_says_when_no_team_fits() -> None:
+    app = open_teams().multiselect[0].unselect("Premier League").run()
+    app = app.select_slider[0].set_range(2024, 2027).run()
+    assert "No team to show." in texts(app)
+
+
+def test_teams_page_shows_the_stats_of_a_clicked_match(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Streamlit's test tool cannot click a table: act as if the first row was
+    monkeypatch.setattr(dashboard, "_pick_match", lambda matches, columns, key: matches.iloc[0])
+    app = choose(open_teams(), "Investigate a team", "Levante")
+    assert not app.exception
+    assert app.subheader[1].value == "Levante 2-4 Barcelona"
+    assert app.metric[0].value == "50.0"
+    assert "**Why this score?**" in texts(app)
+
+
+def test_teams_page_explains_the_fun_of_the_chosen_team() -> None:
+    app = open_teams().select_slider[0].set_range(2025, 2027).run()
+    app = choose(app, "Investigate a team", "Levante")
+    assert "Action: **65**, number 1" in texts(app)
+    assert "Twists: **28**, number 3" in texts(app)
+    assert "4.0 goals per match. Average fun: at home 50.0, away 40.0." in texts(app)
+
+
+def test_teams_page_searches_teams_by_name_in_any_league() -> None:
+    app = open_teams().multiselect[0].unselect("La Liga").run()
+    assert options(app, "Investigate a team") == ["Arsenal", "Chelsea"]
+    app = app.multiselect[1].set_value(["Levante", "Arsenal"]).run()
+    assert options(app, "Investigate a team") == ["Arsenal", "Levante"]
+    app = choose(app, "Investigate a team", "Levante")
+    assert "Levante: 50.0, number 3 of 4" in texts(app)  # its place among all the teams
+    app = app.multiselect[1].set_value(["Tottenham"]).run()
+    assert "Not in the top leagues in all these seasons: Tottenham." in texts(app)
+    assert "No team to show." in texts(app)
