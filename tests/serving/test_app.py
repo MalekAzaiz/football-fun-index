@@ -1,5 +1,6 @@
 """The dashboard pages, run by Streamlit's own test tool on an invented database."""
 
+import tomllib
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -22,6 +23,8 @@ SLOW_FIRST_RUN = 30  # seconds
 @pytest.fixture(autouse=True)
 def app_reads_test_warehouse(warehouse: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("WAREHOUSE_PATH", str(warehouse))
+    monkeypatch.delenv("APP_COMMIT", raising=False)
+    monkeypatch.setattr(dashboard, "load_training_text", lambda url: "Model trained today.")
     st.cache_data.clear()
     yield
     st.cache_data.clear()
@@ -220,6 +223,41 @@ def test_upcoming_matches_are_ranked_and_filtered(monkeypatch: pytest.MonkeyPatc
     app = choose(app, "League", "Serie A")
     assert list(app.dataframe[0].value["match_name"]) == names[1:]
     assert list(app.dataframe[0].value["rank"]) == [2]  # the rank among all the matches
+
+
+def test_footer_shows_the_data_run_and_the_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = open_app()
+    assert ", updated 1 July 2026, 18:01 UK time. " in texts(app)
+    version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "version"
+    ]
+    assert f" Version {version}." in texts(app)
+    monkeypatch.setenv("APP_COMMIT", "66b299c")
+    link = "https://github.com/MalekAzaiz/football-fun-index/tree/66b299c"
+    assert f"[Version {version}]({link})." in texts(app.run())
+
+
+def test_tables_built_before_the_run_date_existed(warehouse: Path) -> None:
+    with duckdb.connect(str(warehouse)) as connection:
+        connection.execute("drop table fct_last_data_run")
+    app = open_app()
+    assert not app.exception
+    assert "updated" not in texts(app)
+    assert "football-data.co.uk). " in texts(app)
+
+
+def test_training_date_is_shown_if_the_api_gives_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert "Model trained today." in texts(open_upcoming(monkeypatch, upcoming_matches()))
+
+    def refuse(url: str) -> str:
+        raise ApiNotReady("no answer")
+
+    monkeypatch.setattr(dashboard, "load_training_text", refuse)
+    st.cache_data.clear()
+    app = open_upcoming(monkeypatch, upcoming_matches())
+    assert not app.exception
+    assert len(app.dataframe[0].value) == 2
+    assert "Model trained" not in texts(app)
 
 
 def test_upcoming_filters_combine(monkeypatch: pytest.MonkeyPatch) -> None:

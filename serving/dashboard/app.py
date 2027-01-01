@@ -4,6 +4,8 @@ Run it with `uv run poe dashboard`.
 """
 
 import logging
+import os
+import tomllib
 from collections.abc import Callable, Mapping
 from datetime import date
 from pathlib import Path
@@ -17,6 +19,7 @@ from serving.dashboard.data import (
     WarehouseBusy,
     WarehouseNotReady,
     filter_matches,
+    load_last_run,
     load_matches,
     load_previews,
     rank_by_fun,
@@ -24,8 +27,16 @@ from serving.dashboard.data import (
 )
 from serving.dashboard.explain import explain_score
 from serving.dashboard.preview import compare_form, result_chances, warn_short_form
-from serving.dashboard.upcoming import ApiNotReady, api_url, filter_upcoming, load_upcoming
+from serving.dashboard.upcoming import (
+    ApiNotReady,
+    api_url,
+    filter_upcoming,
+    load_training_text,
+    load_upcoming,
+)
 
+PROJECT_FILE = Path(__file__).resolve().parents[2] / "pyproject.toml"
+REPOSITORY_URL = "https://github.com/MalekAzaiz/football-fun-index"
 DEFINITION_URL = (
     "https://github.com/MalekAzaiz/football-fun-index/blob/main/"
     "docs/decisions/0004-fun-score-definition.md"
@@ -55,6 +66,16 @@ def _cached_previews(path: Path) -> pd.DataFrame:
 @st.cache_data(ttl=UPCOMING_CACHE_SECONDS, show_spinner="Asking for predictions...")
 def _cached_upcoming(url: str) -> pd.DataFrame:
     return load_upcoming(url)
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _cached_last_run(path: Path) -> pd.Timestamp:
+    return load_last_run(path)
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def _cached_training_text(url: str) -> str:
+    return load_training_text(url)
 
 
 def get_matches() -> pd.DataFrame:
@@ -198,6 +219,7 @@ def upcoming_page() -> None:
             "The most fun first, as predicted before kickoff. Predictions stay close to 50, "
             "so take the ranking as a light hint. Click a row for details."
         )
+        _training_caption()
         list_side, details_side = st.columns(2, gap="large")
         with list_side:
             selected = _pick_match(
@@ -323,10 +345,36 @@ def _short_day(day: date) -> str:
     return f"{day:%a} {day.day} {day:%b}"
 
 
+def _training_caption() -> None:
+    try:
+        st.caption(_cached_training_text(api_url()))
+    except ApiNotReady as error:  # the predictions are still worth showing
+        logger.warning("%s", error)
+
+
 def _footer() -> None:
     st.caption(
-        "Data: [football-data.co.uk](https://www.football-data.co.uk). "
-        f"[How the fun score is defined]({DEFINITION_URL})."
+        f"Data from [football-data.co.uk](https://www.football-data.co.uk){_last_run()}. "
+        f"[How the fun score is defined]({DEFINITION_URL}). {_version()}."
+    )
+
+
+def _last_run() -> str:
+    try:
+        run = _cached_last_run(warehouse_path())
+    except (WarehouseNotReady, WarehouseBusy) as error:
+        logger.warning("%s", error)
+        return ""
+    return f", updated {run.day} {run:%B %Y, %H:%M} UK time"
+
+
+def _version() -> str:
+    """Name the version that runs, with a link to its exact code if it was deployed."""
+    version = tomllib.loads(PROJECT_FILE.read_text(encoding="utf-8"))["project"]["version"]
+    # GitHub Actions gives the Git commit to the Docker image
+    commit = os.environ.get("APP_COMMIT")
+    return (
+        f"[Version {version}]({REPOSITORY_URL}/tree/{commit})" if commit else f"Version {version}"
     )
 
 

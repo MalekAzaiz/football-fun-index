@@ -97,6 +97,8 @@ list it here.
 - dbt: `stg_<source>__<entity>`, `int_<entity>`, `fct_` / `dim_`, `ml_` for ML sets. Each
   model has a `schema.yml` entry with description and tests (unique/not_null on keys).
 - Tests in `tests/`, mirroring the layer folders. Network calls are mocked in tests.
+- The dashboard shows the version of `pyproject.toml`. A task that visitors can notice raises it in
+  its branch: `uv version --bump minor` for something new, `--bump patch` for a fix.
 - Secrets only in `.env` (gitignored); `.env.example` lists the variable names.
 
 ## Data sources and legal

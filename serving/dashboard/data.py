@@ -32,6 +32,12 @@ def load_previews(path: Path) -> pd.DataFrame:
     return _read_table(path, "fct_match_preview").set_index("match_id")
 
 
+def load_last_run(path: Path) -> pd.Timestamp:
+    """Return when the tables were built, in UK time."""
+    started = _read_table(path, "fct_last_data_run")["started_at_utc"].iloc[0]
+    return started.tz_localize("UTC").tz_convert("Europe/London")
+
+
 def _read_table(path: Path, table: str) -> pd.DataFrame:
     """Read a whole table, then close the file at once: an open file could block dbt."""
     if not path.is_file():

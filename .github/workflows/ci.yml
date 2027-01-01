@@ -93,7 +93,7 @@ jobs:
       - name: Build and send the image
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build --provenance=false --target app -t "$IMAGE" .
+          docker build --provenance=false --target app --build-arg APP_COMMIT="$GITHUB_SHA" -t "$IMAGE" .
           docker push "$IMAGE"
       - name: Update the scheduled jobs
         run: |
