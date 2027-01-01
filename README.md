@@ -131,3 +131,8 @@ Match results, statistics and odds come from
 
 The code is under the [MIT license](LICENSE). The data is not included, and stays under the terms
 of its source.
+
+The [club logos](serving/dashboard/logos) are trademarks of their clubs, and the MIT license does
+not cover them. They only help to recognise the teams: this project has no link with the clubs. The
+files come from [football-logos](https://github.com/luukhopman/football-logos). A club that wants
+its logo removed can open an issue.

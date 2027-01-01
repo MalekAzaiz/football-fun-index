@@ -110,6 +110,8 @@ list it here.
 - API-Football free tier (about 100 requests/day): live events only.
 - FotMob is on hold (ADR 0006): do not use its data, and never commit any of it.
 - StatsBomb Open Data was dropped: only 2015/16 is complete for the big 5 (ADR 0002).
+- Club logos: trademarks of the clubs, in `serving/dashboard/logos/`, one PNG per official team
+  name. A team without a file gets a dot. Remove a logo if its club asks.
 - Do not scrape sites whose terms forbid it. Be polite: cache, retry with backoff, small
   delays.
 
