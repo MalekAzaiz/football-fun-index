@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2027-01-01 - T5.4 CD
+- Done: each push to `main` with green checks deploys the new version (ADR 0017). GitHub Actions
+  signs in to Google without a key, as the account `deployer`, which has few rights. GitHub chooses
+  the version that runs, and Terraform ignores it. The user created the cloud objects and the three
+  GitHub settings.
+- Verified: the push of `08a6c06` deployed by itself in about 5 minutes, checks included. Both
+  services and both jobs run that commit, the public page shows the upcoming matches, and
+  `terraform plan` -> "No changes". In pull request #1, closed without merging, a broken test
+  stopped the deployment, and Google refused a run that was not on `main`. Lint, format check and
+  127 tests green.
+- Next: Phase 5 is complete. T6.1 is next, and optional.
+- Issues / open questions: `retrain` has not run on Google Cloud yet, the first time is Tuesday 5
+  January. Going back to the previous version is done by hand and has not been tried.
+
 ## 2027-01-01 - T5.5b Public link
 - Done: the dashboard and the API are public, on Cloud Run (ADR 0016). They read the bucket with an
   account that can only read, and stop when nobody uses them. Visitors see plain messages; the
