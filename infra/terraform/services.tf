@@ -59,6 +59,11 @@ resource "google_cloud_run_v2_service" "api" {
     }
   }
 
+  lifecycle {
+    # GitHub Actions chooses the version that runs (ADR 0017)
+    ignore_changes = [template[0].containers[0].image, client, client_version]
+  }
+
   depends_on = [google_storage_bucket_iam_member.app_reads_files]
 }
 
@@ -114,6 +119,11 @@ resource "google_cloud_run_v2_service" "dashboard" {
         mount_options = ["uid=1000", "gid=1000"]
       }
     }
+  }
+
+  lifecycle {
+    # GitHub Actions chooses the version that runs (ADR 0017)
+    ignore_changes = [template[0].containers[0].image, client, client_version]
   }
 
   depends_on = [google_storage_bucket_iam_member.app_reads_files]

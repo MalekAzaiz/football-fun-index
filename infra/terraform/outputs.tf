@@ -22,3 +22,12 @@ output "api_url" {
   description = "The public API. Its documentation is at /docs."
   value       = google_cloud_run_v2_service.api.uri
 }
+
+output "github_variables" {
+  description = "Settings to add to the GitHub repository. They are not secrets."
+  value = {
+    GCP_PROJECT  = var.project_id
+    GCP_PROVIDER = google_iam_workload_identity_pool_provider.github.name
+    GCP_DEPLOYER = google_service_account.deployer.email
+  }
+}

@@ -53,6 +53,11 @@ resource "google_cloud_run_v2_job" "pipeline" {
     }
   }
 
+  lifecycle {
+    # GitHub Actions chooses the version that runs (ADR 0017)
+    ignore_changes = [template[0].template[0].containers[0].image, client, client_version]
+  }
+
   depends_on = [google_storage_bucket_iam_member.pipeline_writes_files]
 }
 

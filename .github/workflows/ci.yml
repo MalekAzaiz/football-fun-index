@@ -67,3 +67,46 @@ jobs:
           | grep "saved 0, unchanged 0, skipped 2"
       - name: dbt build and tests
         run: uv run poe transform
+
+  # Puts the new version online (ADR 0017). Never for a pull request, or if a job above fails.
+  deploy:
+    needs: [terraform, docker, check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # lets GitHub prove to Google who it is: there is no key
+    concurrency:
+      group: deploy  # one at a time
+    env:
+      REGION: europe-west1
+      IMAGE: europe-west1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/football-fun-index/app:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+      - name: Build and send the image
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build --provenance=false --target app -t "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Update the scheduled jobs
+        run: |
+          gcloud run jobs update refresh --image "$IMAGE" --region "$REGION"
+          gcloud run jobs update retrain --image "$IMAGE" --region "$REGION"
+      # If the new version cannot start, this step fails and the old one stays online
+      - name: Update the app
+        run: |
+          gcloud run services update api --image "$IMAGE" --region "$REGION"
+          gcloud run services update dashboard --image "$IMAGE" --region "$REGION"
+      - name: The public links answer
+        run: |
+          url() { gcloud run services describe "$1" --region "$REGION" --format 'value(status.url)'; }
+          curl --fail --silent --show-error --retry 3 --max-time 90 "$(url api)/upcoming" > upcoming.json
+          python3 -c "import json; print(len(json.load(open('upcoming.json'))), 'upcoming matches')"
+          curl --fail --silent --show-error --retry 3 --max-time 90 "$(url dashboard)/_stcore/health"
