@@ -132,14 +132,14 @@ Goal: a model that predicts the fun score before kickoff and beats a naive basel
   before T5.4.
   *Done when:* a public link shows the dashboard with the upcoming matches, refreshed without
   the user's PC.
-- [ ] **T5.6 Filters for upcoming matches.** By league, day and team.
+- [x] **T5.6 Filters for upcoming matches.** By league, day and team.
   *Done when:* the public page filters the upcoming matches by league, day and team, alone or
   together.
-- [ ] **T5.7 Version and dates on the dashboard.** The version of the code, the last data run and
+- [x] **T5.7 Version and dates on the dashboard.** The version of the code, the last data run and
   the training date of the model.
   *Done when:* the public page shows the version with a link to the code online, the time of the
   last data run and the training date of the model, and each one matches the real value.
-- [ ] **T5.8 Most fun teams.** A page that ranks the teams from calm to fun over the chosen
+- [x] **T5.8 Most fun teams.** A page that ranks the teams from calm to fun over the chosen
   seasons, and explains each one: its trend, its categories and its matches.
   *Done when:* on the public page, a visitor can find any team by name, see its place, and open
   the stats of its matches. The figures match a separate SQL query.
