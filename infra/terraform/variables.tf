@@ -10,6 +10,12 @@ variable "region" {
 }
 
 variable "image_tag" {
-  description = "Version of the Docker image to run, for example v1."
+  description = "Docker image used to create the services and jobs. Later, GitHub Actions changes it."
   type        = string
+}
+
+variable "github_repository" {
+  description = "GitHub repository that may deploy, as owner/name."
+  type        = string
+  default     = "MalekAzaiz/football-fun-index"
 }

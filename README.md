@@ -22,7 +22,7 @@ The first page can take several seconds: the app sleeps when nobody uses it.
 | **Serving** | A [FastAPI](serving/api) prediction service, and a [Streamlit](serving/dashboard) dashboard that calls it. |
 | **Orchestration** | Two [Airflow DAGs](orchestration/dags): new data twice a day, a new model every week. |
 | **Infrastructure** | The Google Cloud resources are described with [Terraform](infra/terraform): scheduled Cloud Run jobs refresh the data and the model, and two public services show them. Service accounts have few rights and no key. |
-| **Delivery** | [Docker Compose](docker-compose.yml) starts everything. [GitHub Actions](.github/workflows/ci.yml) runs the tests, the dbt build and the Docker build. |
+| **Delivery** | [Docker Compose](docker-compose.yml) starts everything. [GitHub Actions](.github/workflows/ci.yml) runs the tests, the dbt build and the Docker build, then puts each new version online, [without a stored key](docs/decisions/0017-deployment.md). |
 
 Each design choice has a short [decision record](docs/decisions/) that says why.
 
@@ -117,7 +117,6 @@ Keep the API running in its own terminal: the dashboard asks it for the upcoming
 
 ## Next steps
 Not built yet, and planned in the [roadmap](docs/ROADMAP.md):
-- **Cloud:** automatic deployment on each merge.
 - **Live fun-o-meter:** the score minute by minute during a match, with Redpanda (Kafka API).
 
 ## Built with Claude Code

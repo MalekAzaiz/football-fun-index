@@ -37,13 +37,26 @@ If the datasets already exist, import them before the first `apply`, for example
    gcloud run jobs execute refresh --region=europe-west1 --project=<project> --wait
    ```
 
-## New version of the code
-From the root of the project, with a new tag each time:
+## Send the first image
+From the root of the project:
 ```bash
-docker build --provenance=false --target app -t europe-west1-docker.pkg.dev/<project>/football-fun-index/app:v2 .
-docker push europe-west1-docker.pkg.dev/<project>/football-fun-index/app:v2
+docker build --provenance=false --target app -t europe-west1-docker.pkg.dev/<project>/football-fun-index/app:v1 .
+docker push europe-west1-docker.pkg.dev/<project>/football-fun-index/app:v1
 ```
-Then write this tag in `terraform.tfvars` and run `terraform apply`.
+
+## Deployment from GitHub
+Each push to `main` with green checks deploys the new version
+([ADR 0017](../../docs/decisions/0017-deployment.md)). To switch it on, run
+`terraform output github_variables` and add the three values to the GitHub repository, in
+*Settings > Secrets and variables > Actions > Variables*. They are not secrets.
+
+## Put the previous version back
+```bash
+gcloud run revisions list --service=dashboard --region=europe-west1 --project=<project>
+gcloud run services update-traffic dashboard --to-revisions=<revision>=100 --region=europe-west1 --project=<project>
+```
+Do the same for `api`. The next deployments stay hidden until visitors are sent to the newest
+version again, with `--to-latest` in place of `--to-revisions`.
 
 ## Take the app offline at once
 If the cost or the traffic is a problem, close the public access:
