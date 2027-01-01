@@ -22,3 +22,5 @@ vars:
   form_window_matches: 5
   # A longer break means at least a season in another division: form starts again.
   form_restart_days: 200
+  # Trend of a team on the dashboard: average over this many matches, the latest included.
+  trend_window_matches: 5

@@ -1,6 +1,6 @@
 [project]
 name = "football-fun-index"
-version = "1.0.0"
+version = "1.1.0"
 description = "Predict and measure how entertaining a football match is."
 readme = "README.md"
 requires-python = ">=3.13"

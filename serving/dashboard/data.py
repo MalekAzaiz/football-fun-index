@@ -32,6 +32,11 @@ def load_previews(path: Path) -> pd.DataFrame:
     return _read_table(path, "fct_match_preview").set_index("match_id")
 
 
+def load_team_trends(path: Path) -> pd.DataFrame:
+    """Read the matches of each team, with the trend of its fun score."""
+    return _read_table(path, "fct_team_fun_trend")
+
+
 def load_last_run(path: Path) -> pd.Timestamp:
     """Return when the tables were built, in UK time."""
     started = _read_table(path, "fct_last_data_run")["started_at_utc"].iloc[0]
