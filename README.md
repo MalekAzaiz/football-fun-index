@@ -10,7 +10,10 @@
 The first page can take several seconds: the app sleeps when nobody uses it.
 
 ![Upcoming matches ranked by predicted fun, with the form of both teams](docs/images/upcoming.png)
-*The matches of 30 December 2026, ranked before kickoff.*
+*The matches of 1 to 4 January 2027, ranked before kickoff.*
+
+![Ten teams ranked from most to least fun, next to the chart of one team](docs/images/teams.png)
+*The most fun teams of the 2026/27 season so far, in the Premier League and La Liga.*
 
 ## What it shows
 | Skill | In this project |
@@ -111,7 +114,7 @@ uv run poe transform   # dbt build: models and tests in DuckDB
 uv run poe train       # compare the models on past seasons
 uv run poe fit         # train the model to serve on every played match
 uv run poe api         # predictions for the next matches, on http://localhost:8000/docs
-uv run poe dashboard   # past matches and upcoming ones, or double-click dashboard.bat
+uv run poe dashboard   # past matches, teams and upcoming matches, or double-click dashboard.bat
 ```
 Keep the API running in its own terminal: the dashboard asks it for the upcoming matches.
 
