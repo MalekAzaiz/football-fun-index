@@ -12,3 +12,13 @@ output "image" {
   description = "Full name of the Docker image to build and push."
   value       = local.image
 }
+
+output "dashboard_url" {
+  description = "The public dashboard."
+  value       = google_cloud_run_v2_service.dashboard.uri
+}
+
+output "api_url" {
+  description = "The public API. Its documentation is at /docs."
+  value       = google_cloud_run_v2_service.api.uri
+}

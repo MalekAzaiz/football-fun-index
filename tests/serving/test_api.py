@@ -147,13 +147,18 @@ def test_a_new_version_is_served_without_a_restart(
     assert loaded == ["1", "2", "1"]  # an unchanged version is not loaded again
 
 
-def test_missing_warehouse_or_model_is_a_503(path: Path, client: TestClient) -> None:
+def test_missing_warehouse_or_model_is_a_503(
+    path: Path, client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
     answer = client.get("/upcoming")
     assert answer.status_code == 503
-    assert "poe transform" in answer.json()["detail"]
+    assert "The data is not ready" in answer.json()["detail"]
+    assert "uv run" not in answer.text
+    assert "poe transform" in caplog.text
 
     del main.app.dependency_overrides[main.get_model]
     answer = client.get("/upcoming")
     assert answer.status_code == 503
-    assert "poe fit" in answer.json()["detail"]
+    assert "No model yet" in answer.json()["detail"]
+    assert "poe fit" in caplog.text
     assert not (path.parent / "mlflow").exists()

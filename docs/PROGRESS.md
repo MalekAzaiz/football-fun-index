@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2027-01-01 - T5.5b Public link
+- Done: the dashboard and the API are public, on Cloud Run (ADR 0016). They read the bucket with an
+  account that can only read, and stop when nobody uses them. Visitors see plain messages; the
+  commands to run are in the logs. Links in the README. The user created the cloud objects.
+- Verified: the run scheduled on 1 January at 06:00 UK passed (dbt PASS=156) and brought the
+  fixtures of the weekend. The public page then showed the 39 upcoming matches of the source,
+  without a restart. First visit after a stop: about 12 seconds. `terraform plan` -> "No
+  changes". Lint, format check and 127 tests green.
+- Next: T5.4 CD.
+- Issues / open questions: the first `apply` billed the quiet minutes after each visit too: fixed
+  with `cpu_idle = true`. `retrain` has not run on Google Cloud yet, the first time is Tuesday 5
+  January.
+
 ## 2026-12-31 - T5.5a Cloud pipeline
 - Done: the pipeline runs on Google Cloud (ADR 0015). Cloud Scheduler starts two Cloud Run jobs,
   `refresh` and `retrain`, at the times of the Airflow DAGs. They run the same Docker image and

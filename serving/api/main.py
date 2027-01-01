@@ -1,5 +1,6 @@
 """The prediction API: `uv run poe api`, then http://localhost:8000/docs."""
 
+import logging
 from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Annotated
@@ -16,6 +17,8 @@ from serving.api.predictions import (
     predict_upcoming,
 )
 from serving.api.schemas import Prediction
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Football Fun Index",
@@ -49,11 +52,12 @@ Predictions = Annotated[list[Prediction], Depends(get_predictions)]
 @app.exception_handler(ModelNotReady)
 @app.exception_handler(WarehouseNotReady)
 def not_ready(request: Request, error: Exception) -> JSONResponse:
-    """Say what to run, without showing server paths."""
+    """Tell the visitor to come back, and the log what to run."""
     if isinstance(error, ModelNotReady):
-        detail = "No model yet: run `uv run poe fit`."
+        detail, command = "No model yet. Try again later.", "fit"
     else:
-        detail = "Data not ready: run `uv run poe transform`, or try again if it is running."
+        detail, command = "The data is not ready. Try again in a minute.", "transform"
+    logger.error("%s: run `uv run poe %s`", error, command)
     return JSONResponse(status_code=503, content={"detail": detail})
 
 
