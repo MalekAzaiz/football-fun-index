@@ -1,5 +1,7 @@
 """Where runs and models are kept: a local MLflow, in a folder next to the warehouse."""
 
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from importlib.metadata import version
 from pathlib import Path
 
@@ -14,6 +16,16 @@ SERVED_ALIAS = "served"
 
 class ModelNotReady(Exception):
     """No model has been saved yet."""
+
+
+@dataclass(frozen=True)
+class Training:
+    """When a saved version was trained, and on what."""
+
+    version: str
+    trained_at: datetime
+    matches: int
+    last_match_date: date
 
 
 def tracking_folder(warehouse: Path) -> Path:
@@ -70,3 +82,20 @@ def load_model(folder: Path, version_number: str) -> BaseEstimator:
         return mlflow.sklearn.load_model(f"models:/{MODEL_NAME}/{version_number}")
     except mlflow.MlflowException as error:
         raise ModelNotReady(f"cannot load version {version_number} in {folder}") from error
+
+
+def load_training(folder: Path, version_number: str) -> Training:
+    """Return when a saved version was trained, without loading the model."""
+    connect(folder)
+    client = mlflow.MlflowClient()
+    try:
+        saved = client.get_model_version(MODEL_NAME, version_number)
+        params = client.get_run(saved.run_id).data.params
+    except mlflow.MlflowException as error:
+        raise ModelNotReady(f"cannot read version {version_number} in {folder}") from error
+    return Training(
+        version=version_number,
+        trained_at=datetime.fromtimestamp(saved.creation_timestamp / 1000, tz=UTC),
+        matches=int(params["matches"]),
+        last_match_date=date.fromisoformat(params["last_match_date"]),
+    )

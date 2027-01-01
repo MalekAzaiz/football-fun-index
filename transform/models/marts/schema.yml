@@ -344,6 +344,13 @@ models:
       - name: away_fun_score_percentile
         description: Percentile of away_avg_fun_score. For display, not a feature.
 
+  - name: fct_last_data_run
+    description: One row, the time of the last dbt build. The dashboard shows it.
+    columns:
+      - name: started_at_utc
+        description: When the build started, in UTC.
+        data_tests: [not_null]
+
 unit_tests:
   - name: fun_score_percentiles_and_limit
     description: >

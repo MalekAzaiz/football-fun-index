@@ -27,6 +27,10 @@ ENV PATH="/app/.venv/bin:$PATH" \
 RUN useradd --create-home app && mkdir data && chown app data
 USER app
 
+# The Git commit, for the link on the dashboard. Last, because it changes with each version.
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT
+
 # The same image plus Airflow (ADR 0012), in its own environment: its packages and ours never mix.
 FROM app AS airflow
 

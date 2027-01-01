@@ -1,20 +1,28 @@
 """Asking the API for the upcoming matches. No real call: `requests.get` is replaced."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pandas as pd
 import pytest
 import requests
 
-from serving.api.schemas import Prediction
-from serving.dashboard.upcoming import ApiNotReady, api_url, filter_upcoming, load_upcoming
+from serving.api.schemas import Prediction, ServedModel
+from serving.dashboard.upcoming import (
+    ApiNotReady,
+    api_url,
+    filter_upcoming,
+    load_training_text,
+    load_upcoming,
+)
 
 URL = "http://api.test"
 
 
-def answer(monkeypatch: pytest.MonkeyPatch, content: str, status: int = 200) -> None:
+def answer(
+    monkeypatch: pytest.MonkeyPatch, content: str, status: int = 200, path: str = "/upcoming"
+) -> None:
     def get(url: str, **options: object) -> requests.Response:
-        assert url == f"{URL}/upcoming"
+        assert url == f"{URL}{path}"
         response = requests.Response()
         response.status_code = status
         response._content = content.encode()
@@ -118,3 +126,21 @@ def test_filters(filters: dict[str, object], expected: list[str]) -> None:
         }
     )
     assert list(filter_upcoming(matches, **filters)["match_id"]) == expected
+
+
+def test_training_text_uses_the_uk_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    model = ServedModel(
+        version="3",
+        trained_at=datetime(2026, 6, 30, 23, 30, tzinfo=UTC),  # already 1 July in the UK
+        matches=9671,
+        last_match_date=date(2026, 6, 28),
+    )
+    answer(monkeypatch, model.model_dump_json(), path="/model")
+    assert load_training_text(URL) == "Model trained 1 July 2026 on 9,671 matches."
+
+
+@pytest.mark.parametrize(("content", "status"), [("not found", 404), ("[]", 200), ("{}", 200)])
+def test_no_training_date(monkeypatch: pytest.MonkeyPatch, content: str, status: int) -> None:
+    answer(monkeypatch, content, status, path="/model")
+    with pytest.raises(ApiNotReady):
+        load_training_text(URL)

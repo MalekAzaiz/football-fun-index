@@ -45,6 +45,18 @@ def load_upcoming(url: str) -> pd.DataFrame:
     )
 
 
+def load_training_text(url: str) -> str:
+    """Say when the model that makes the predictions was trained, and on how many matches."""
+    try:
+        response = requests.get(f"{url}/model", timeout=TIMEOUT)
+        response.raise_for_status()
+        model = response.json()
+        trained = pd.Timestamp(model["trained_at"]).tz_convert("Europe/London")
+        return f"Model trained {trained.day} {trained:%B %Y} on {model['matches']:,} matches."
+    except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+        raise ApiNotReady("The prediction API does not say when its model was trained.") from error
+
+
 def filter_upcoming(
     matches: pd.DataFrame,
     league: str | None = None,

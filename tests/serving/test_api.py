@@ -1,7 +1,7 @@
 """The API on an invented warehouse, with a simple fake model."""
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ml.features import NUMERIC_FEATURES
+from ml.tracking import Training
 from serving.api import main
 
 # id, UK date and time, chance of 3 goals or more: the fake model turns it into the score
@@ -162,3 +163,19 @@ def test_missing_warehouse_or_model_is_a_503(
     assert "No model yet" in answer.json()["detail"]
     assert "poe fit" in caplog.text
     assert not (path.parent / "mlflow").exists()
+
+
+def test_model_says_when_it_was_trained(path: Path, client: TestClient) -> None:
+    assert client.get("/model").status_code == 503  # no model saved yet
+    main.app.dependency_overrides[main.get_training] = lambda: Training(
+        version="3",
+        trained_at=datetime(2027, 1, 5, 7, 2, tzinfo=UTC),
+        matches=9700,
+        last_match_date=date(2027, 1, 4),
+    )
+    assert client.get("/model").json() == {
+        "version": "3",
+        "trained_at": "2027-01-05T07:02:00Z",
+        "matches": 9700,
+        "last_match_date": "2027-01-04",
+    }
